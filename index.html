@@ -862,7 +862,8 @@ header nav{gap:18px;margin-left:auto}
 #stars svg path:first-child{fill:#f6f0e3;stroke:#cebd9f}
 #stars svg.lit path:first-child{fill:#ffc63d;stroke:#d78018}
 #stars .lit{filter:drop-shadow(0 2px 0 #f9e3a7)}
-#bookHelp{margin-top:10px}
+#bookHelp{margin-top:7px}
+#runHelp{margin:8px 0 0;color:#72502d;font-size:14px;line-height:1.55}
 #prize,#collection{display:flex;align-items:center;justify-content:center;gap:8px;flex-direction:column;font-size:13px;color:#746555}
 #collection{border-radius:13px;background:#faf7f0;padding:13px 5px 9px;margin:10px auto 13px}
 #prize{margin:0 auto 12px}
@@ -921,6 +922,16 @@ header nav{gap:18px;margin-left:auto}
  #prize{flex-direction:row;gap:9px}
  #prize svg{width:116px}
 }
+/* 听琴中谱面和提示固定位置。只在完成整组或选谱时保留奖励动画。 */
+#app[data-kind=listen] #symbol.enter,#app[data-kind=listen] #face,
+#app[data-kind=listen] #eyes,#app[data-kind=listen] #stars .pop{animation:none}
+#app[data-kind=listen] #stage[data-state=right] #eyes{display:block}
+#app[data-kind=listen] #stage[data-state=right] #happy{display:none}
+#app[data-kind=listen].guided.blind #stage[data-state=right] #hint[hidden]{display:flex!important;visibility:hidden}
+#app[data-kind=listen] #micInfo{font-variant-numeric:tabular-nums}
+#app.wide #stars{font-size:15px;font-weight:bold;font-variant-numeric:tabular-nums;color:#13754e;background:#ebf7ed;border-radius:9px;padding:4px 10px}
+#app.wide #roundLabel{display:none}
+@media(max-width:400px){#app.wide #stars{font-size:12px;padding:4px 6px}}
 </style>
 </head>
 <body>
@@ -1112,7 +1123,8 @@ header nav{gap:18px;margin-left:auto}
  <div class="row dialog-head"><h2 id="historyTitle">练习记录</h2><button class="close" aria-label="关闭"><svg class="icon"><use href="#x"/></svg></button></div>
  <h3 id="bookTitle">逐音进度 <span id="stableTotal"></span></h3>
  <div id="collection"></div>
- <p id="bookHelp">每个音从 2 音起步。通过后逐步加入熟音，最多练 4 音。新音需 3 次在 2 秒内换键找对。隔天在 4 音里两次都不超过 1.2 秒，全组独立答对并选对谱位，才算「已稳」。</p>
+ <p id="runHelp"></p>
+ <p id="bookHelp">逐音练习从 2 音到 4 音。新音要 3 次在 2 秒内换键找对。隔天四音复查时，两次换键都在 1.2 秒内，全组独立答对并选对谱位，才算「已稳」。</p>
  <div id="bookWrap">
   <table id="bookTable"><thead><tr><th>音名</th><th>找键</th><th>选谱位</th><th>用时</th><th>状态</th><th>复查</th></tr></thead><tbody id="noteRows"></tbody></table>
  </div>
@@ -1152,6 +1164,7 @@ function staffLines(width,base,gap,high){
     const y=base-n*gap;
     s+=`<path d="M1 ${y}H${width-1}" stroke="currentColor" stroke-width="${gap*.068}" stroke-linecap="round"/>`;
   }
+  if(high==null)return s;
   const y=high?base:base-.42*gap;
   return s+`<text class="clef" x="${gap*.8}" y="${y}" font-size="${4*gap}">${high?'𝄞':'𝄢'}</text>`;
 }
@@ -1175,7 +1188,7 @@ function draw(q){
   const {i,high}=q;
   $('#music').innerHTML=`<svg class="staff" viewBox="0 0 464 218" role="img" aria-label="${place(i,high).description}的四分音符">
     ${staffLines(464,150,23,high)}
-    ${keySpark(i,high)}
+    ${byEar()?'':keySpark(i,high)}
     <g id="symbol" class="enter">${note(i,high,239,150,23,true)}</g>
   </svg>`;
 }
@@ -1463,7 +1476,7 @@ function stopTrial(){
 function coverNote(){
   $('#hint').hidden=true;
   $('#music').innerHTML='<svg class="staff" viewBox="0 0 464 218" aria-hidden="true">'+
-    staffLines(464,150,23,current().high)+'</svg>';
+    staffLines(464,150,23,wide()?null:current().high)+'</svg>';
   if(byEar()&&!mic?.ready)explain('先点「开始听琴」','麦克风准备好后才出音符。');
   else explain('看着谱面，等音符出现',byEar()?'看到音符再弹。':'看到音符再点琴键。');
 }
@@ -1477,12 +1490,13 @@ function pauseTrial(){
   stopTrial();
   if(timedQuestion())coverNote();
 }
-function startTrial(){
+function startTrial(flow=false){
   if(!timedQuestion()||trial)return;
-  coverNote();
-  if(document.hidden||$('dialog[open]')||(byEar()&&!mic?.ready))return;
+  const blocked=document.hidden||$('dialog[open]')||(byEar()&&!mic?.ready);
+  if(flow!==true||blocked)coverNote();
+  if(blocked)return;
   const t=trial={q:current()};
-  t.delay=setTimeout(()=>{
+  const reveal=()=>{
     if(trial!==t)return;
     t.frame=requestAnimationFrame(()=>{
       if(trial!==t||!timedQuestion()||t.q!==current()||document.hidden||
@@ -1491,9 +1505,15 @@ function startTrial(){
       $('#hint').hidden=false;
       teachNote(t.q,byEar());
       t.start=performance.now();
-      if(byEar())t.audioStart=mic.from=audio.currentTime;
+      if(byEar()){
+        t.audioStart=audio.currentTime;
+        mic.from=Math.max(mic.from??0,t.audioStart);
+      }
     });
-  },350+Math.random()*350);
+  };
+  // 首题留准备时间。连续弹奏时，在下一帧直接替换谱面，计时也从这一帧起算。
+  if(flow===true)reveal();
+  else t.delay=setTimeout(reveal,350+Math.random()*350);
 }
 function measure(time){
   if(!timedQuestion())return true;
@@ -1506,12 +1526,13 @@ function measure(time){
   stopTrial();
   return true;
 }
-function showQuestion(resumeHelp=false){
+function showQuestion(resumeHelp=false,flow=false){
   stopTrial();
   $('#prize').hidden=true;
   const blind=precise()&&current()&&!current().model&&!current().pick;
   $('#app').classList.toggle('blind',!!blind);
   $('#app').classList.toggle('precise',precise());
+  $('#app').classList.toggle('wide',wide());
   $('#app').classList.toggle('choosing',picking());
   $('#noteGoal').hidden=!precise()||!current();
   stage.setAttribute('aria-label',picking()?'选择正确的谱位':'看谱找琴键');
@@ -1534,12 +1555,12 @@ function showQuestion(resumeHelp=false){
   $('#next span').textContent=cursor===deck.length-1?'看结果':'下一题';
   if(picking()){renderPick();return}
   if(byEar())micQuestion();
-  else if(solo()){
+  else if(solo()&&!timedQuestion()){
     $('#message').textContent='先说音名，再点对应的白键';
     draw({i:q.notes[0],high:q.high});
-  }else beginBar();
-  if(guided)setupCourseQuestion(q,true);
-  startTrial();
+  }else if(!solo())beginBar();
+  if(guided&&!timedQuestion())setupCourseQuestion(q,true);
+  startTrial(flow);
 }
 function explain(title,subtitle){
   const a=document.createElement('strong'),b=document.createElement('small');
@@ -1653,8 +1674,8 @@ function answer(index,time=performance.now()){
 }
 function noteFeedback(){
   const q=current(),result=results[cursor];
-  const earned=precise()&&result==='hit'&&signature(q)===course.focus&&onTime(q);
-  stage.dataset.reward=earned?'star':result==='hit'||result==='model'?'note':'';
+  const earned=precise()&&result==='hit'&&(wide()||signature(q)===course.focus)&&onTime(q);
+  stage.dataset.reward=earned&&!byEar()?'star':'';
   if(!precise())return;
   if(q.model){
     const nextDemo=deck[cursor+1]?.model;
@@ -1667,18 +1688,22 @@ function noteFeedback(){
     explain('找对了 · '+spotTitle(q),reason);
   }else if(Number.isFinite(q.ms)){
     const title=(byEar()?'弹对了':'找对了')+' · '+spotTitle(q)+' · '+seconds(q.ms);
-    const text=earned?'换键达标，点亮一颗星！':onTime(q)?'这个熟音也找准了。':
+    const text=earned?(wide()?'用时达标':'换键达标，点亮一颗星！'):onTime(q)?'这个熟音也找准了。':
       '目标 '+goalText(q.limitMs)+'内，稍后再练一次。';
     explain(title,text);
   }
 }
 function scheduleNext(){
   clearTimeout(timer);
-  if(solo()&&['right','help'].includes(phase())&&!$('dialog[open]'))timer=setTimeout(next,1750);
+  if(!solo()||!['right','help'].includes(phase())||$('dialog[open]'))return;
+  const q=current();
+  // 真琴不等待动画、松键或余音消失，保留一个短暂的绿色确认。纠错时由用户重弹。
+  const delay=q.pick?650:byEar()?(q.model?420:results[cursor]==='hit'?110:340):680;
+  timer=setTimeout(next,delay);
 }
 function next(){
   if(!['right','help','correction','check','repair'].includes(phase()))return;
-  cursor++;showQuestion();
+  cursor++;showQuestion(false,true);
 }
 $('#next').onclick=next;
 function mistakes(){
@@ -2162,9 +2187,12 @@ function micQuestion(){
   $('#micResults').hidden=true;
   $('#micResults').replaceChildren();
   if(solo()){
-    draw({i:q.notes[0],high:q.high});
-    $('#message').textContent=mic?'请弹出这个音':'看谱，在钢琴上弹出这个音';
-    micInfo('弹对后自动换题。弹错时看提示，再弹一次。');
+    if(!timedQuestion()){
+      draw({i:q.notes[0],high:q.high});
+      $('#message').textContent=mic?'请弹出这个音':'看谱，在钢琴上弹出这个音';
+    }
+    if(mic?.ready)mic.from=Math.max(mic.from??0,audio.currentTime);
+    micInfo(mic?.recent||'弹对后自动换题。弹错时看提示，再弹一次。');
   }else{
     renderBar(q);
     if(guided)teachBar(q);
@@ -2355,10 +2383,12 @@ function hearSingle(s,event){
   const q=current(),i=q.notes[0],mid=midiFor(i);
   const correct=event.midi===mid, wasRetry=phase()==='retry';
   const heard=midiName(event.midi);
-  $('#micRead').textContent='听到 '+heard;
+  $('#micRead').textContent=correct?'听琴中':'听到 '+heard;
   if(!wasRetry)record(correct);
   if(!correct){
     state('retry');
+    s.recent='';
+    micInfo('松开手，照提示重弹这个音。');
     const interval=Math.abs(mid-event.midi);
     const nudge=interval%12===0?'向'+(mid>event.midi?'右':'左')+'移 '+interval/12+' 个八度':landmark(i,q.high);
     if(guided)cueKey(i);
@@ -2366,8 +2396,12 @@ function hearSingle(s,event){
     return;
   }
   state(!wasRetry&&assisted?'help':'right');
-  explain((wasRetry?'改对了':assisted?'提示后弹对':'弹对了')+' · '+id(i)+' · '+sol[i%7],place(i,q.high).description);
-  noteFeedback();
+  // 正常答对时只变色。上一音的结果留在听琴栏，不把当前谱面挤来挤去。
+  const feedback=wasRetry?'已改对':assisted?'提示后弹对':q.model?'示范完成':
+    Number.isFinite(q.ms)?seconds(q.ms)+(onTime(q)?' · 达标':' · 稍后再练'):'弹对了';
+  s.recent='上一音 '+heard+' · '+feedback;
+  micInfo(s.recent);
+  if(wasRetry||assisted)explain('已找到 '+id(i),'松开手，接着看谱。');
   remember(cursor+1);scheduleNext();
 }
 function finishMicBar(s){
@@ -2448,7 +2482,8 @@ const spotOf=key=>spots.find(s=>signature(s)===key);
 const spotName=q=>q.notes[0]===7?'中央 C':id(q.notes[0]);
 const spotTitle=q=>q.notes[0]===7?'中央 C · '+(q.high?'高音谱':'低音谱'):id(q.notes[0]);
 const focusSpot=()=>spotOf(course.focus);
-const precise=()=>guided&&!!course?.focus;
+const wide=()=>guided&&course?.task==='range';
+const precise=()=>guided&&(!!course?.focus||wide());
 const picking=()=>precise()&&!!current()?.pick;
 const known=q=>course.book[signature(q)]||{};
 const memorized=q=>known(q).passes>0&&!known(q).fix&&!known(q).slowLimit;
@@ -2555,6 +2590,15 @@ function spotScore(){
 function settle(){
   if(course.settled)return;
   course.settled=true;
+  if(wide()){
+    const run=course.run,score=rangeScore();
+    run.retry=!score.ok;
+    if(score.ok){
+      run.best=course.width;
+      if(course.width===all.length)course.turn++;
+    }
+    return;
+  }
   if(!precise()){
     if(!needsWork().length){
       course.barsDone[course.level]=true;
@@ -2605,6 +2649,8 @@ function nextTask(){
   if(pending)return {task:scheduled(pending)?'check':'verify',target:pending};
   const due=spots.filter(scheduled).sort((a,b)=>known(a).due.localeCompare(known(b).due))[0];
   if(due)return {task:'check',target:due};
+  const advance=rangePlan();
+  if(advance)return advance;
   if(course.offerMix){
     const older=spots.filter(canGrow);
     // 优先让刚能增加一个键的旧音出场，同一结果页始终给出相同的下一步。
@@ -2621,7 +2667,9 @@ function nextTask(){
       if(target)return {task:known(target).seen?'verify':'learn',target};
     }
   }
-  if(course.turn%2)return {task:'bar',level:lessons.length};
+  if(course.turn%2&&!(course.task==='range'&&course.date===today()))return {task:'bar',level:lessons.length};
+  const replay=rangePlan(true);
+  if(replay)return replay;
   const target=shuffle(spots.slice()).sort((a,b)=>(known(a).practiced||'').localeCompare(known(b).practiced||''))[0];
   return {task:'extra',target};
 }
@@ -2709,6 +2757,62 @@ function buildNotes(target){
   questions.push({...base,pick:true,choices});
   return questions;
 }
+// 进阶混练按物理键扩组。每个谱位的四音复查、复习日和本组过关数各自保存。
+function availableKeys(){
+  const pool=[];
+  for(const i of all){
+    const variants=spots.filter(q=>q.notes[0]===i&&readyPeer(q));
+    if(variants.length)pool.push({i,variants,solid:variants.some(q=>known(q).checkedFour)});
+  }
+  return pool;
+}
+function rangePlan(replay=false){
+  const run=course.run,best=run?.best||4;
+  const pool=availableKeys();
+  if(!run?.keys?.length&&pool.filter(k=>k.solid).length<4)return;
+  if(!run?.retry&&best===all.length&&!replay)return;
+  const width=run?.retry?run.keys.length:Math.min(all.length,best+1);
+  if(pool.length>=width){
+    const nextLesson=lessons.findIndex((unit,j)=>unit.bars?!course.barsDone[j]:
+      spots.some(q=>q.level===j&&!memorized(q)));
+    return {task:'range',level:nextLesson<0?lessons.length:nextLesson,width};
+  }
+}
+function buildRange(width){
+  const run=course.run??={best:4,keys:[]};
+  const pool=availableKeys();
+  // 沿用已解锁的组合，每次只添一个练过的键。若有失误，修好后重排原组。
+  const kept=pool.filter(k=>run.keys.includes(k.i));
+  const rest=shuffle(pool.filter(k=>!run.keys.includes(k.i)));
+  rest.sort((a,b)=>Number(b.solid)-Number(a.solid));
+  const picked=kept.concat(rest).slice(0,width);
+  run.keys=picked.map(k=>k.i);
+  const lineup=picked.map(({i,variants})=>{
+    if(i!==7)return variants[0];
+    const c=variants.find(v=>v.high!==run.lastC4)??variants[0];
+    run.lastC4=c.high;
+    return c;
+  });
+  // 暖身音稍后再次出现并测速。保证从同一起点往同一方向有两个不同落点。
+  const seq=shuffle(lineup.slice());
+  const warmup=()=>seq.filter((q,j)=>j>0&&j<seq.length-1&&
+    (seq[0].notes[0]-q.notes[0])*(seq[j+1].notes[0]-q.notes[0])>0);
+  let candidates=warmup();
+  if(!candidates.length){
+    // 首尾正好占据最高和最低键时，把其中一个移到组内。
+    const j=seq.findIndex(q=>q.notes[0]===Math.min(...run.keys));
+    [seq[j],seq[1]]=[seq[1],seq[j]];
+    candidates=warmup();
+  }
+  const starter=shuffle(candidates)[0];
+  return [starter,...seq].map((q,j)=>({...clean(q),spaced:true,limitMs:fluentMs,...(!j?{warmup:'first'}:{})}));
+}
+function rangeScore(){
+  const quick=deck.filter((q,j)=>results[j]==='hit'&&!q.warmup&&onTime(q)).length;
+  const errors=results.filter(v=>v!=='hit').length;
+  const slow=deck.filter((q,j)=>results[j]==='hit'&&!q.warmup&&!onTime(q)).length;
+  return {quick,errors,slow,ok:!errors&&quick===course.width&&results.length===deck.length};
+}
 function makeBars(level){
   if(level!==2)return phraseSet(true).slice(0,level===5?6:4);
   const high=notes=>({notes,high:true,base:7,half:2});
@@ -2723,7 +2827,11 @@ function freshCourse(plan){
   course.repair=task==='fix'||!!plan.retry;
   course.assisted=course.settled=false;
   course.cursor=0;course.results=[];
-  if(target){
+  if(task==='range'){
+    course.width=plan.width;
+    course.limitMs=fluentMs;
+    course.deck=buildRange(plan.width);
+  }else if(target){
     const r=known(target);
     course.limitMs=r.slowLimit||(task==='check'||r.passes>=2?fluentMs:learnMs);
     course.deck=buildNotes(target);
@@ -2742,7 +2850,7 @@ function followCourse(piano=usePiano){
   else if(course.date!==today()&&course.cursor===0&&!course.results.length&&!course.assisted&&!course.repair){
     // 上次只打开了首页，没有作答。新的一天先做已到期的复查。
     const plan=nextTask();
-    if(['check','fix','speed','expand'].includes(plan.task))freshCourse(plan);
+    if(['check','fix','speed','expand'].includes(plan.task)||plan.task==='range'&&!wide())freshCourse(plan);
   }
   if(course.cursor===course.deck.length){
     deck=course.deck;results=course.results;
@@ -2766,12 +2874,13 @@ function needsWork(){
   });
 }
 function planNext(){
-  if(!course.focus&&needsWork().length){
+  if(!precise()&&needsWork().length){
     const retry=shuffle(needsWork().map(q=>({...clean(q),spaced:true})));
     freshCourse({task:'bar',level:course.level,retry});
   }else freshCourse(nextTask());
 }
 function actionLabel(plan){
+  if(plan.task==='range')return (course.run?.retry?'重练 ':course.run?.best===15?'再来一组 · ':'开始 ')+plan.width+' 音随机练';
   if(plan.task==='fix')return '再练 '+spotTitle(plan.target);
   if(plan.task==='speed')return '再练一次 · '+goalText(known(plan.target).slowLimit)+'内';
   if(plan.task==='check')return '开始隔天复查';
@@ -2785,7 +2894,13 @@ function courseSummary(){
   settle();remember();
   const plan=nextTask();
   let heading,detail,action=actionLabel(plan);
-  if(precise()){
+  if(wide()){
+    const score=rangeScore(),width=course.width;
+    heading=score.ok?(width===15?'15 个键全部达标！':width+' 音随机练通过'):'先练稳刚才的难点';
+    detail=score.ok?'每个键都在 1.2 秒内独立找对。'+(width===15?'下一组重新打乱顺序。':''):
+      '达标 '+score.quick+' / '+width+'，'+(score.errors?'失误或提示 '+score.errors+' 次。':'')+
+      (score.slow?'慢答 '+score.slow+' 次。':'')+'巩固后重练这一组。';
+  }else if(precise()){
     const q=focusSpot(),r=known(q),score=spotScore();
     const learnedToday=spots.filter(s=>known(s).firstPass===today()).length;
     const goal=goalText(course.limitMs);
@@ -2820,8 +2935,8 @@ function courseSummary(){
     if(missed.length)action='再练一次';
   }
   const prize=$('#prize');
-  prize.hidden=!precise()||!spotScore().ok;
-  if(!prize.hidden)paintKeys(prize,focusSpot().notes[0]);
+  prize.hidden=!precise()||!(wide()?rangeScore():spotScore()).ok;
+  if(!prize.hidden)paintKeys(prize,wide()?null:focusSpot().notes[0]);
   $('#summary').textContent=heading;
   $('#detail').textContent=detail+(saved?'':' 当前浏览器无法保存进度。');
   $('#again').textContent=action;
@@ -2862,9 +2977,20 @@ function renderCourseStatus(){
   const mode=course.task==='check'?'复查':course.task==='fix'?'巩固':course.task==='speed'?'提速':course.width>2?'混练':'辨认';
   $('#stageName').textContent=precise()?(q?.pick?'看音名找谱':course.width+' 音'+mode):lesson().title;
   $('#roundLabel').textContent=!q?'已练完':q.pick?'选谱位':q.model?(precise()?'跟着练 · 不计时':'跟着练'):precise()?'看谱找键':'自己试';
-  if(precise()){
+  if(wide()){
+    const {quick,ok}=rangeScore();
+    $('#stageTag').textContent='进阶';
+    $('#stageName').textContent=course.width+' 音随机练';
+    $('#stars').textContent='达标 '+quick+' / '+course.width;
+    $('#stars').setAttribute('aria-label','达标 '+quick+' / '+course.width+' 个键');
+    $('#keyGoal').textContent='每音 1.2 秒内';
+    $('#pickGoal').textContent='独立找对';
+    $('#keyGoal').classList.toggle('achieved',quick===course.width);
+    $('#pickGoal').classList.toggle('achieved',ok);
+    $('#laterGoal').textContent=course.width===15?'全部 15 键':'逐步加到 15 音';
+  }else if(precise()){
     const {quick,selected}=spotScore();
-    paintStars(quick,q&&results[cursor]==='hit'&&signature(q)===course.focus&&onTime(q));
+    paintStars(quick,!byEar()&&q&&results[cursor]==='hit'&&signature(q)===course.focus&&onTime(q));
     $('#keyGoal').textContent=goalText(course.limitMs)+'内换键 '+quick+' / '+goalCount();
     $('#pickGoal').textContent='选对谱位 '+Number(selected)+' / 1';
     $('#keyGoal').classList.toggle('achieved',quick===goalCount());
@@ -2924,6 +3050,8 @@ function typicalTime(samples){
 }
 function renderBook(){
   paintKeys($('#collection'));
+  $('#runHelp').textContent=course.run?.best>=5?'随机练已通过 '+course.run.best+' / 15 音。热身后，每个音都要在 1.2 秒内独立找对。':
+    '4 个键通过隔天复查，再学会第 5 个键，就开始进阶随机练。每次加 1 个熟音，直到 15 个键。';
   $('#timeNote').textContent='用时取'+(usePiano?'真琴':'屏幕琴键')+'最近 5 次独立换键找对的中位数。';
   $('#stableTotal').textContent='已稳 '+stableCount()+' / 15 个键';
   const view=spots.slice().sort((a,b)=>{
@@ -2988,9 +3116,9 @@ function teachNote(q,playing=false){
   }else{
     cueKey(null);
     explain(byEar()?(playing?'请弹出谱上的音':'看谱，准备在钢琴上找这个音'):'看谱，自己点出对应的白键',
-      timedQuestion()?(course.width>2?'看清符头在哪条线、哪个间，再找琴键。':'两个音顺序会变，也可能重复。'):clefName(q.high)+' · 先看音符在线上还是间里');
+      timedQuestion()?(wide()?(q.warmup==='first'?'先热身一次，不计时。':'先看谱号，再看音符。'):course.width>2?'看清符头在哪条线、哪个间，再找琴键。':'两个音顺序会变，也可能重复。'):clefName(q.high)+' · 先看音符在线上还是间里');
   }
-  if(byEar())micInfo(playing?'每次只弹一个音，松开手，看到下一题再弹。':'点「开始听琴」并允许使用麦克风，看到「请弹」再弹。');
+  if(byEar())micInfo(playing?(mic?.recent||'一次弹一个音，松开手，看清下一音再弹。'):'点「开始听琴」并允许使用麦克风，看到「请弹」再弹。');
 }
 function handCue(q){
   if(course.level===2)return (q.high?'右手':'左手')+'拇指放中央 C，手指依次向'+(q.high?'右':'左');
@@ -3038,7 +3166,7 @@ function setPracticeUI(){
   preferences();
 }
 function openTools(){
-  const title=precise()?'逐音精练':lesson().title;
+  const title=wide()?course.width+' 音随机练':precise()?'逐音精练':lesson().title;
   $('#routeTitle').textContent=course.level<lessons.length?'第 '+(course.level+1)+' 阶段 · '+title:title;
   $('#pathList').replaceChildren(...lessons.map((l,j)=>{
     const row=document.createElement('li');
