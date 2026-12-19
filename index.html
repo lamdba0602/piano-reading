@@ -630,6 +630,162 @@ dialog p{color:var(--muted);margin:16px 0 0;font-size:14px}
  #app.byEar #micPanel{margin-top:6px}
 }
 
+/* 跟练把当前要做的事留在视线中央。更多工具在弹窗里。 */
+header{gap:16px}
+header nav{gap:18px;margin-left:auto}
+#more,#backToPath{justify-content:center;gap:8px;min-height:42px;font-weight:600;border-radius:24px}
+#more{padding:7px 16px;border:1px solid #ded9ce;background:#fffdf9;color:#4b4640;font-size:15px}
+#more svg{width:18px}
+#backToPath{color:#ae481c;font-size:15px;background:#ffecda;padding:6px 15px}
+#freeName{color:#70685c;font-size:16px;border-left:1px solid #dad3c8;padding-left:18px;font-weight:600}
+#tools{width:min(420px,94%);text-align:left}
+#tools summary{cursor:pointer;font-size:16px;font-weight:630;line-height:2.4}
+#pathList{list-style:none;padding:0;margin:6px 0 12px;color:#807769;font-size:14px;line-height:2}
+#pathList .current{font-weight:bold;color:#bd4717}
+#pathList .passed{color:#187957}
+#tools h3{margin:23px 0 8px;font-size:14px;color:#726a61;font-weight:550}
+#tools .secondary,#tools .primary{width:100%;margin-top:8px}
+#tools #lessons{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:0;background:#f4f1ea;padding:6px}
+#tools #lessons button{font-size:15px;min-height:46px;padding-inline:4px}
+#tools #openGuide{margin:13px auto 0;width:auto;justify-content:center;font-size:15px;gap:6px}
+#tools .nav-item span{display:inline}
+#pathStatus{gap:12px}
+#stageTag{padding:5px 12px;border-radius:9px;background:#ffeddb;color:#af4515;font-size:14px;font-weight:650;line-height:1.6}
+#stageName{font-size:19px;font-weight:680}
+.guided .stats,.guided #bottom .control,.guided #micChoice,.guided #tempo,.guided #countIn,
+.guided.completed #bottom,.guided.completed #piano,.guided.completed #cat{display:none}
+.guided #bottom{justify-content:center;margin-top:20px;min-height:32px}
+.guided .counter{font-size:14px;font-weight:500;color:#746b60}
+.guided #roundLabel{font-size:14px;color:#71695e}
+.guided #progress .model{background:#f5a468}
+.guided #progress .current{background:#fa793f}
+.guided #progress .miss,.guided #progress .assisted{background:#e9af63}
+.guided #number,.guided #total{font-size:16px;color:#61584d}
+.guided #progress i{height:7px;width:15px}
+.guided #message,.guided.byEar #message{font-size:21px;line-height:1.4;letter-spacing:.01em}
+.guided #message small,.guided.byEar #message small{margin-top:6px;font-size:15px;color:#6a6259}
+.guided #stage{grid-template-rows:70px 1fr 94px}
+.guided #stage #cat{width:16%;max-width:149px;right:2.7%}
+.guided #stage #hint{color:#7a6554;background:#fff9ef;border-color:#ecdfc8;font-weight:550}
+.guided #stage #next,.guided #retryBar,.guided #again,.guided #micGo.primary,.guided #micNext{
+  color:white;background:#dc541e;border-color:#d44f1b;box-shadow:0 3px 0 #b64516;font-weight:660
+}
+.guided #micGo.primary,.guided #micNext,.guided #again{font-size:17px;min-height:52px;padding-inline:25px;border-radius:15px}
+.guided #micPanel.busy #micGo{box-shadow:none;background:#fff4ef;color:#be3d27;border:1px solid #efd7ce;font-size:15px;min-height:44px}
+.guided #micPanel{padding:21px 26px 16px}
+.guided #micInfo{font-size:15px;margin-top:13px}
+.guided #micStatus{flex:1;justify-content:flex-start}
+.guided #keyMap:not([hidden])+#micStatus{justify-content:center}
+.guided #micFoot{font-size:13px;margin:13px 0}
+.guided #micPanel:not(.busy) #micLevel{display:none}
+#keyMap{width:min(32%,243px);flex:none}
+#keyMap svg{width:100%}
+#useScreen{display:block;margin:14px auto 0}
+.guided #result p{margin:13px auto 23px;max-width:95%;font-size:16px}
+.guided #result h2{font-size:27px}
+.guided #result .row{gap:0}
+.guided #stage[data-state=done] #progress .current{background:#39ae80}
+#keys .white.cue{
+  background:linear-gradient(180deg,#ffc897 0%,#ffad70 50%,#ff8344 100%);
+  box-shadow:inset 0 -7px #df5a1f,inset 0 0 0 2px #ec732f
+}
+#keys .white.cue .keyname{visibility:visible;color:#402815;font-weight:750}
+#keys .white.cue:before{display:none}
+#keys .white.cue:after{content:"";position:absolute;bottom:31%;left:50%;border:7px solid transparent;border-top:9px solid #683319;transform:translateX(-50%);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ #keys .white.cue:after{animation:point 1s ease-in-out infinite}
+ @keyframes point{50%{transform:translate(-50%,5px)}}
+}
+@media(hover:hover){
+ #more:hover,#backToPath:hover{background:#ffefdc}
+ .guided #again:hover,.guided #micGo.primary:hover,.guided #micNext:hover,.guided #stage #next:hover{background:#c84c1a}
+}
+@media(min-width:651px) and (max-height:760px){
+ .guided #stage{grid-template-rows:59px 1fr 82px;height:clamp(261px,44svh,328px)}
+ .guided #stage #cat{max-width:121px}
+ .guided #piano{margin-top:21px}
+ .guided #keys{height:clamp(130px,24svh,185px)}
+ .guided #micPanel{padding:15px 20px 14px}
+ .guided #micInfo{margin-top:9px}
+ .guided #micFoot{margin-top:10px}
+}
+@media(min-width:651px) and (max-width:900px){
+ header nav{gap:13px}
+ .guided #stage{padding-inline:20px}
+ .guided #message,.guided.byEar #message{font-size:19px}
+ .guided #message small,.guided.byEar #message small{font-size:14px}
+ .guided #stage #cat{width:13%;right:1.3%}
+ .guided #stage:not([data-state=ask]) #cat,.guided.byEar #stage #cat{display:none}
+ .guided #progress i{width:10px}
+ .guided #micGo.primary,.guided #micNext{padding-inline:18px}
+}
+@media(max-width:745px){
+ .guided .counter #roundLabel{display:none}
+ .guided #stage #cat{display:none}
+}
+@media(max-width:650px){
+ header{gap:7px;flex-wrap:nowrap}
+ header nav{gap:8px}
+ #freeName{display:none}
+ #more,#backToPath{padding:5px 11px;font-size:14px;min-height:38px;gap:5px}
+ #pathStatus{gap:7px}
+ #stageTag{font-size:12px;line-height:1.5;padding:4px 8px;border-radius:7px}
+ #stageName{font-size:16px}
+ .guided #stage #interaction{justify-self:stretch;margin:0;padding:0;text-align:center}
+ .guided #stage #notice{gap:6px;flex-wrap:wrap}
+ .guided #stage #message{font-size:17px;flex-basis:100%;line-height:1.35}
+ .guided #stage #message small{font-size:13px;margin-top:4px}
+ .guided #stage #notice button{font-size:13px;min-height:33px;padding:5px 12px}
+ .guided #stage,#app.guided.byEar #stage{height:clamp(300px,45svh,384px);grid-template-rows:60px minmax(0,1fr) 107px}
+ .guided #stage.sequence{grid-template-rows:60px minmax(0,1fr) 102px}
+ .guided .counter{font-size:12px;gap:4px}
+ .guided .counter #number,.guided .counter #total{font-size:14px}
+ .guided #progress{top:49px;max-width:none}
+ .guided #progress i{height:5px}
+ .guided #bottom{margin-top:16px}
+ .guided #micPanel{padding:13px 13px 12px}
+ .guided #keyMap{width:43%}
+ .guided #micPanel #micStatus{justify-content:center}
+ .guided #micActions{gap:10px}
+ .guided #micGo.primary,.guided #micNext{min-height:45px;font-size:16px;padding:10px 24px}
+ .guided #micInfo{font-size:13px;line-height:1.5;margin-top:12px}
+ .guided #micFoot{font-size:12px}
+ .guided #result h2{font-size:21px}
+ .guided #result p{font-size:14px;margin:10px auto 18px}
+ .guided #again{min-height:45px;font-size:15px;padding:10px 16px}
+ .guided #piano{margin-top:18px}
+ .guided #keys .white.cue:after{bottom:29%;border-width:5px;border-top-width:7px}
+ .guided #stage #cat{display:none}
+}
+@media(max-width:490px){
+ #app:not(.guided) header h1{font-size:0;gap:0}
+ header nav{gap:7px}
+ #more{padding:4px 9px}
+}
+@media(max-width:359px){
+ #stageName{font-size:14px}
+ #app header h1{font-size:18px}
+ #app:not(.guided) header h1{display:none}
+ .guided .counter{gap:2px}
+}
+
+@media(min-width:651px) and (min-height:600px){
+ #app.guided[data-kind=listen] #stage{height:clamp(306px,51svh,466px);grid-template-rows:64px 1fr 95px}
+ #app.guided[data-kind=listen] #micPanel{margin-top:clamp(18px,3svh,32px)}
+ #app.guided[data-kind=listen] #message{font-size:22px}
+ #app.guided[data-kind=listen] #message small{font-size:15px}
+ #app.guided[data-kind=listen] #stage #cat{width:14%;right:1.8%}
+}
+@media(max-width:900px){
+ #app.guided[data-kind=listen] #stage #cat{display:none}
+ #app.guided[data-kind=listen] #message small{max-width:94%}
+}
+@media(min-width:360px) and (max-width:745px){
+ .guided .counter #roundLabel{display:inline;font-size:12px;margin-right:2px}
+}
+
+.guided #stage[data-state=judged]~#timing{display:none}
+
 </style>
 </head>
 <body>
@@ -658,20 +814,17 @@ dialog p{color:var(--muted);margin:16px 0 0;font-size:14px}
    </svg>
    钢琴识谱
   </h1>
-  <div class="row" id="lessons" role="group" aria-label="选择练法">
-   <button data-kind="solo">单音找键</button>
-   <button data-kind="phrase">四拍短句</button>
-   <button data-kind="real">真琴自测</button>
-   <button data-kind="mic" class="micTab"><svg class="icon" aria-hidden="true"><use href="#microphone"/></svg>麦克风听琴</button>
-  </div>
+  <span id="freeName" hidden></span>
+  <button id="backToPath" class="row" hidden>回到跟练</button>
   <nav class="row" aria-label="练习工具">
-   <button class="row nav-item" id="openGuide" aria-label="音符对照" title="音符对照"><svg class="icon"><use href="#book"/></svg><span>音符对照</span></button>
    <button class="row nav-item" id="openHistory" aria-label="练习记录" title="练习记录"><svg class="icon"><use href="#chart"/></svg><span>练习记录</span></button>
    <button class="round" id="sound" aria-label="琴键声音" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24"><use href="#speaker"/><path class="on" d="M16 8q4 4 0 8m3-11q6.5 7 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg></button>
+   <button id="more" class="row" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>更多</button>
   </nav>
  </header>
  <section id="stage" data-state="ask" aria-label="看谱找琴键">
   <div class="row status">
+   <div id="pathStatus" class="row"><span id="stageTag"></span><strong id="stageName"></strong></div>
    <div class="row counter"><span id="roundLabel"></span>第 <b class="num" id="number">1</b> <span class="slash">/</span> <span id="total" class="num">15</span> 题<div id="progress" aria-hidden="true"></div></div>
    <div class="row stats">
     <span class="row stat"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#35af80"/><use href="#tick" class="icon" style="stroke:white;stroke-width:2.8"/></svg><span id="hitsLabel">答对</span> <b id="hits" class="count">0</b></span>
@@ -683,7 +836,7 @@ dialog p{color:var(--muted);margin:16px 0 0;font-size:14px}
    <div id="interaction">
     <div class="row" id="notice">
      <div id="message" role="status" aria-live="polite" aria-atomic="true">点击音符对应的琴键</div>
-     <button class="row" id="hint"><svg class="icon"><use href="#bulb"/></svg>提示</button>
+     <button class="row" id="hint"><svg class="icon"><use href="#bulb"/></svg><span>提示</span></button>
      <button class="secondary slim" id="demo" hidden>听示范</button>
      <button class="secondary slim" id="retryBar" hidden>重弹</button>
      <button class="row" id="next" hidden><span>下一题</span><svg class="icon"><use href="#arrow"/></svg></button>
@@ -767,6 +920,7 @@ dialog p{color:var(--muted);margin:16px 0 0;font-size:14px}
     <button id="micSingle">单音</button>
     <button id="micBar">四拍短句</button>
    </div>
+   <div id="keyMap" hidden></div>
    <div id="micStatus" class="row">
     <div id="micLevel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <span id="micRead" role="status">麦克风未开启</span>
@@ -777,6 +931,7 @@ dialog p{color:var(--muted);margin:16px 0 0;font-size:14px}
    </div>
   </div>
   <p id="micInfo" role="status"></p>
+  <button class="secondary" id="useScreen" hidden>先用屏幕琴键练</button>
  </section>
  <p id="micFoot" hidden>只在本机分析，不保存录音。一次弹一个音，先不用延音踏板。</p>
  <div class="row" id="bottom">
@@ -785,6 +940,23 @@ dialog p{color:var(--muted);margin:16px 0 0;font-size:14px}
   <button class="row control" id="labels" role="switch" aria-checked="true">显示音名<span class="track"></span></button>
  </div>
 </main>
+<dialog id="tools" aria-labelledby="toolsTitle">
+ <div class="row dialog-head"><h2 id="toolsTitle">更多</h2><button class="close" aria-label="关闭"><svg class="icon"><use href="#x"/></svg></button></div>
+ <details>
+  <summary id="routeTitle"></summary>
+  <ol id="pathList"></ol>
+ </details>
+ <button id="resumeGuided" class="primary" hidden>回到跟练</button>
+ <button id="switchDevice" class="secondary">用真钢琴跟练</button>
+ <h3>自由练习</h3>
+  <div class="row" id="lessons" role="group" aria-label="选择练法">
+   <button data-kind="solo">单音找键</button>
+   <button data-kind="phrase">四拍短句</button>
+   <button data-kind="real">真琴自测</button>
+   <button data-kind="mic" class="micTab"><svg class="icon" aria-hidden="true"><use href="#microphone"/></svg>麦克风听琴</button>
+  </div>
+   <button class="row nav-item" id="openGuide" aria-label="音符对照" title="音符对照"><svg class="icon"><use href="#book"/></svg><span>音符对照</span></button>
+</dialog>
 <dialog id="modes" aria-labelledby="modeTitle">
  <div class="row dialog-head"><h2 id="modeTitle">选择练习范围</h2><button class="close" aria-label="关闭"><svg class="icon"><use href="#x"/></svg></button></div>
  <button class="row choice" data-mode="mix">高低音混合<small>C3 – C5　15 题</small></button>
@@ -940,7 +1112,7 @@ function tone(i,t,hold){
   }
 }
 function preferences(){
-  if(!current()?.due&&!current()?.spaced){
+  if(!guided&&!current()?.due&&!current()?.spaced){
     $('#keys').classList.toggle('unlabelled',!data.labels);
     $('#labels').setAttribute('aria-checked',data.labels);
   }
@@ -982,7 +1154,7 @@ function mark(i,kind){
   key.querySelector('use').setAttribute('href',kind==='wrong'?'#x':'#tick');
 }
 function clearKeys(){
-  keys.forEach(b=>b.classList.remove('wrong','correct','now','last'));
+  keys.forEach(b=>b.classList.remove('wrong','correct','now','last','cue'));
 }
 
 const stage=$('#stage');
@@ -1010,11 +1182,11 @@ function shuffle(items){
   return items;
 }
 // 每句只有一个手位，先练同音和相邻白键，再加入三度。每轮换谱。
-function phraseSet(){
+function phraseSet(mixed=false){
   const bars=[], recent=new Set(data.recent||[]);
   for(let j=0;j<6;j++){
-    const high=data.mode==='mix'?j%2===0:data.mode==='treble';
-    const base=(high?7:0)+((data.mode==='mix'?Math.floor(j/2):j)%2?3:0);
+    const high=mixed||data.mode==='mix'?j%2===0:data.mode==='treble';
+    const base=(high?7:0)+((mixed||data.mode==='mix'?Math.floor(j/2):j)%2?3:0);
     const length=j%3===1?4:3;
     let q;
     for(let round=0;round<70;round++){
@@ -1027,7 +1199,7 @@ function phraseSet(){
       const leaps=path.some((v,k)=>k&&Math.abs(v-path[k-1])===2);
       if(j>=4&&!leaps&&round<64)continue;
       q={high,base,notes:path.map(v=>v+base)};
-      if(kind==='mic'&&length===3)q.half=({0:2,2:1,3:0,5:2})[j];
+      if((mixed||kind==='mic')&&length===3)q.half=({0:2,2:1,3:0,5:2})[j];
       if(!recent.has(signature(q)))break;
     }
     recent.add(signature(q));bars.push(q);
@@ -1054,6 +1226,8 @@ function inRange(q){
   return data.mode==='mix'||(data.mode==='treble')===q.high;
 }
 function start(review=null){
+  guided=false;
+  $('#tempo').value=String(data.bpm||50);
   releaseMic();
   clearTimeout(timer);stopBeat();
   isReview=!!review?.length;
@@ -1065,15 +1239,11 @@ function start(review=null){
     deck=due.concat(fresh).slice(0,6);
   }
   results=[];cursor=0;streak=0;extra=0;lastDay=today();
-  $('#app').dataset.kind=kind;
-  $('#app').classList.toggle('byEar',byEar());
-  $('#hitsLabel').textContent=real()?'自评通过':'独立答对';
-  stage.classList.toggle('sequence',!solo());
-  document.querySelectorAll('#lessons button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===(byEar()?'mic':kind)));
-  preferences();
+  setPracticeUI();
   showQuestion();
 }
 function state(value){
+  $('#app').classList.toggle('completed',value==='done');
   stage.dataset.state=value;
   $('#exercise').hidden=value==='done';
   $('#result').hidden=value!=='done';
@@ -1084,16 +1254,22 @@ function state(value){
   $('#demo').hidden=solo()||(!checked&&value!=='judged');
   $('#micPanel').hidden=$('#micFoot').hidden=!byEar()||value==='done';
   $('#actionPad').hidden=!real()||value==='done';
-  $('#timing').hidden=solo()||value==='done';
+  $('#timing').hidden=solo()||value==='done'||(guided&&!byEar());
   $('#reveal').hidden=value==='check'||value==='repair';
   $('#fixed').hidden=value!=='repair';
   for(const css of ['#gotIt','#missPitch','#missBeat'])$(css).hidden=value!=='check';
+  if(guided){
+    if(solo()||value==='correction')$('#next').hidden=true;
+    if(value==='correction')$('#retryBar').textContent='跟着提示再点一次';
+    if(current()?.model)$('#hint').hidden=true;
+  }else $('#retryBar').textContent='重弹';
   if(real())$('#pianoHelp').innerHTML=value==='check'?
     '核对音高、拍子和中间有没有停顿。<b>按第一次弹的情况选</b>。':
     '<b>先在钢琴上弹一遍，再看答案。</b><br>可以先看一眼键盘摆好手，再回到谱上。这里由你自己核对。';
 }
 function progress(){
   $('#roundLabel').textContent=isReview?'复习':current()?.due?'隔日':current()?.spaced?'复测':'';
+  renderCourseStatus();
   $('#number').textContent=Math.min(cursor+1,deck.length);
   $('#total').textContent=deck.length;
   $('#hits').textContent=results.filter(x=>x==='hit').length;
@@ -1104,25 +1280,28 @@ function progress(){
     return segment;
   }));
 }
-function showQuestion(){
+function showQuestion(resumeHelp=false){
+  cueKey(null);
   clearTimeout(timer);stopBeat();clearKeys();progress();
-  if(cursor===deck.length){finish();return}
+  if(cursor===deck.length){remember();finish();return}
   const q=current();
   if(!solo()){
     data.recent=[...(data.recent||[]),signature(q)].slice(-32);
     save();
   }
-  assisted=false;retryCount=0;
-  const showLabels=data.labels&&!q.spaced&&!q.due;
+  assisted=guided&&!!resumeHelp;retryCount=guided&&cursor<results.length&&!solo()?1:0;
+  remember();
+  const showLabels=!guided&&data.labels&&!q.spaced&&!q.due;
   $('#keys').classList.toggle('unlabelled',!showLabels);
   $('#labels').setAttribute('aria-checked',showLabels);
   state('ask');
   $('#next span').textContent=cursor===deck.length-1?'看结果':'下一题';
-  if(byEar()){micQuestion();return}
-  if(solo()){
+  if(byEar())micQuestion();
+  else if(solo()){
     $('#message').textContent='先说音名，再点对应的白键';
     draw({i:q.notes[0],high:q.high});
   }else beginBar();
+  if(guided)setupCourseQuestion(q,true);
 }
 function explain(title,subtitle){
   const a=document.createElement('strong'),b=document.createElement('small');
@@ -1153,6 +1332,7 @@ function landmark(i,high){
 $('#hint').onclick=()=>{
   const q=current(),i=q.notes[0];
   assisted=true;state('hint');
+  if(guided){remember();setupCourseQuestion(q);return}
   if(solo())explain(place(i,q.high).description,landmark(i,q.high));
   else explain('从 '+id(i)+' 开始 · '+hand(q)+fingers(q)[0]+' 指',motion(q));
 };
@@ -1165,6 +1345,7 @@ function dayStats(key,day=today()){
 function record(right,reason='pitch'){
   if(results.length>cursor)return;
   const day=today(),q=current();
+  if(guided&&q.model){results.push('model');remember();progress();return}
   if(lastDay!==day){lastDay=day;streak=0}
   const part=dayStats(kind,day), stats=data.days[day];
   const outcome=!right?'miss':assisted?'assisted':'hit';
@@ -1192,19 +1373,26 @@ function record(right,reason='pitch'){
     if(k!==-1)due.splice(k,1);
     due.push({date:day,q:clean(q)});
     // 穿插三个不同题目后复测。靠近结尾的错题留给复习或下次练习。
-    if(!isReview&&!q.spaced&&extra<(solo()?3:1)&&deck.length-cursor>3){
+    if(!guided&&!isReview&&!q.spaced&&extra<(solo()?3:1)&&deck.length-cursor>3){
       deck.splice(cursor+4,0,{...clean(q),spaced:true});extra++;
     }
   }
   $('#next span').textContent=cursor===deck.length-1?'看结果':'下一题';
-  save();progress();
+  save();remember();progress();
 }
 function answer(index){
   const p=phase();
   if(real()||byEar()||['right','help','correction','check'].includes(p))return;
   play(index);
   if(p==='done')return;
-  if(!solo()){addNote(index);return}
+  if(!solo()){
+    if(guided&&(current().model||retryCount||assisted)&&index!==current().notes[entries.length]){
+      keys[index].classList.add('wrong');
+      explain('再试一次，点橙色的白键','刚才是 '+id(index)+'，现在要点 '+id(current().notes[entries.length]));
+      return;
+    }
+    addNote(index);return;
+  }
   const q=current(),i=q.notes[0];
   const right=index===i, corrected=p==='retry';
   if(!corrected)record(right);
@@ -1220,7 +1408,7 @@ function answer(index){
   }
   state(!corrected&&assisted?'help':'right');
   explain((corrected?'找到了！':assisted?'提示后答对':'答对了！')+' '+name,position+(i===7?' · 中央 C':''));
-  scheduleNext();
+  remember(cursor+1);scheduleNext();
 }
 function scheduleNext(){
   clearTimeout(timer);
@@ -1236,6 +1424,7 @@ function mistakes(){
 }
 function finish(){
   releaseMic();state('done');
+  if(guided){courseSummary();return}
   const wrong=mistakes(), hit=results.filter(v=>v==='hit').length;
   const help=results.filter(v=>v==='assisted').length;
   const unit=solo()?'题':'句';
@@ -1254,11 +1443,14 @@ function choose(nextKind){
   kind=nextKind;start();
 }
 $('#advance').onclick=()=>choose(kind==='listen'?'mic':solo()?'phrase':'real');
-$('#again').onclick=()=>start();
+$('#again').onclick=()=>{
+  if(!guided){start();return}
+  planNext();followCourse();
+};
 $('#review').onclick=()=>start(mistakes());
 document.querySelectorAll('#lessons button').forEach(b=>b.onclick=()=>{
-  if(b.dataset.kind==='mic'&&byEar()&&!isReview)return;
-  if(kind!==b.dataset.kind||isReview)choose(b.dataset.kind);
+  $('#tools').close();
+  if(guided||kind!==b.dataset.kind||isReview)choose(b.dataset.kind);
 });
 // 整个小节一起呈现。作答中只标输入进度，弹完才显示对错、音名和本句参考指法。
 function renderBar(q,show=false,report=null){
@@ -1287,7 +1479,8 @@ function addNote(i){
   keys[i].classList.add('last');
   if(entries.length<q.notes.length){
     renderBar(q);
-    if(!assisted)explain('已点 '+entries.length+' / '+q.notes.length+' 个音',rhythm(q));
+    if(guided&&(q.model||retryCount||assisted))teachBar(q);
+    else if(!assisted)explain('已点 '+entries.length+' / '+q.notes.length+' 个音',rhythm(q));
     return;
   }
   if(beatMode!=='count')stopBeat();
@@ -1303,9 +1496,10 @@ function addNote(i){
     return;
   }
   state(assisted&&!retryCount?'help':'right');
+  remember(cursor+1);
   explain(retryCount?'这次音都对了':assisted?'提示后音高正确':'整句音高正确',setup(q)+'，上方数字是指法');
 }
-$('#retryBar').onclick=()=>{retryCount++;beginBar()};
+$('#retryBar').onclick=()=>{retryCount++;beginBar();if(guided)teachBar(current())};
 $('#reveal').onclick=()=>{
   stopBeat();
   const q=current();
@@ -1454,8 +1648,9 @@ guideItems.forEach(g=>{
   };
 });
 $('#openGuide').onclick=()=>{
+  $('#tools').close();
   if(['ask','hint','repeat','listening'].includes(phase())){
-    assisted=true;
+    assisted=true;remember();
     $('#tip').textContent='本题会标记为看过提示。先看谱号，再看符头在线上还是间里。中央 C、低音 F3 和高音 G4 可以帮你定位。';
   }else $('#tip').textContent='先看谱号，再看符头在线上还是间里。中央 C、低音 F3 和高音 G4 可以帮你定位。';
   openDialog($('#guide'));
@@ -1482,7 +1677,7 @@ $('#openHistory').onclick=()=>{
     }
     return `<div><b>${kindNames[k]}</b><small>${detail}</small></div>`;
   }).join('');
-  $('#historyText').textContent='每题只记第一次。看提示或查表后答对单列。点键只核对音高，真琴自测由你核对，听琴短句另判起音节奏。'+(saved?'记录存在当前浏览器。':'当前浏览器暂时无法保存记录。');
+  $('#historyText').textContent='跟着练的示范题不计分。每题只记第一次。看提示或查表后答对单列。点键只核对音高，真琴自测由你核对，听琴短句另判起音节奏。'+(saved?'记录存在当前浏览器。':'当前浏览器暂时无法保存记录。');
   if(stats.legacy)$('#historyText').textContent+=' 今天的旧版成绩沿用原计分。';
   const review=now?.list||[];
   $('#dailyReview').hidden=!review.length;
@@ -1675,6 +1870,7 @@ registerProcessor('piano-input-v1',PianoInput);`;
 let mic=null,loadedProcessor=null;
 const meterBars=Array.from(document.querySelectorAll('#micLevel i'));
 function micInfo(text,warn=false){
+  $('#useScreen').hidden=!guided||!warn||!usePiano;
   $('#micInfo').textContent=text;
   $('#micInfo').classList.toggle('warn',warn);
 }
@@ -1690,6 +1886,7 @@ function setMicBusy(active){
   $('#micRead').textContent=active?'正在连接…':'麦克风未开启';
   $('#micNext').hidden=active||phase()!=='judged';
   if(!active)meter(0);
+  $('#micGo').hidden=guided&&!active&&phase()==='judged';
 }
 function micQuestion(){
   const q=current();
@@ -1704,8 +1901,11 @@ function micQuestion(){
     micInfo('弹对后自动换题。弹错时看提示，再弹一次。');
   }else{
     renderBar(q);
-    explain(setup(q)+'，五指依次放好',rhythm(q));
-    micInfo('先等 4 拍，出现「开始」再弹。跟着亮拍走，弹完自动核对音高和节奏。');
+    if(guided)teachBar(q);
+    else{
+      explain(setup(q)+'，五指依次放好',rhythm(q));
+      micInfo('先等 4 拍，出现「开始」再弹。跟着亮拍走，弹完自动核对音高和节奏。');
+    }
   }
   if(!mic)setMicBusy(false);
   else $('#micRead').textContent='听琴中';
@@ -1739,6 +1939,7 @@ function cancelMic(text='已停止听琴。需要时再点开始。',warn=false)
       $('#micNext').textContent=cursor+1===deck.length?'看结果':'下一句';
     }
   }
+  if(guided&&solo()&&!['right','help'].includes(phase()))teachNote(current());
   micInfo(text,warn);
 }
 function captureError(e){
@@ -1820,7 +2021,8 @@ function prepare(s){
   if(solo()){
     $('#micRead').textContent='听琴中';
     micInfo('一次弹一个音，弹对自动换题。连续 45 秒没有起音会停止。');
-    if(phase()==='ask')$('#message').textContent='请弹出这个音';
+    if(guided)teachNote(current(),true);
+    else if(phase()==='ask')$('#message').textContent='请弹出这个音';
     s.from=audio.currentTime;
     idleLimit(s);
     return;
@@ -1843,9 +2045,11 @@ function prepare(s){
       const pos=beat%4,q=current();
       $('#pulse').querySelectorAll('i').forEach((d,k)=>d.classList.toggle('lit',k===pos));
       $('#beatLabel').textContent=(beat<4?'预备 ':'开始 ')+(pos+1);
-      if(beat<4)explain('预备　'+(pos+1)+' / 4',setup(q)+' · '+rhythm(q));
+      if(beat<4)explain('预备　'+(pos+1)+' / 4',
+        guided&&(q.model||assisted)?q.notes.map(id).join(' → ')+' · '+rhythm(q):(guided?handCue(q):setup(q))+' · '+rhythm(q));
       else{
         const k=fingerAtBeat(q,pos);
+        if(guided&&(q.model||assisted))cueKey(q.notes[k]);
         document.querySelectorAll('#music [data-beat]').forEach((g,j)=>g.classList.toggle('listening',j===k));
         explain((pos===0?'开始 · ':'')+'第 '+(pos+1)+' 拍',beatOf(q,k)===pos?'跟着亮起的音弹':'保持上一音，不要重弹');
       }
@@ -1888,12 +2092,13 @@ function hearSingle(s,event){
     state('retry');
     const interval=Math.abs(mid-event.midi);
     const nudge=interval%12===0?'向'+(mid>event.midi?'右':'左')+'移 '+interval/12+' 个八度':landmark(i,q.high);
+    if(guided)cueKey(i);
     explain('听到 '+heard+'，请弹 '+id(i),nudge+'，再试一次');
     return;
   }
   state(!wasRetry&&assisted?'help':'right');
   explain((wasRetry?'改对了':assisted?'提示后弹对':'弹对了')+' · '+id(i)+' · '+sol[i%7],place(i,q.high).description);
-  scheduleNext();
+  remember(cursor+1);scheduleNext();
 }
 function finishMicBar(s){
   const q=current();
@@ -1910,8 +2115,9 @@ function finishMicBar(s){
     record(report.pass,report.pitchOK?'beat':report.timeOK?'pitch':'both');
   }
   state('judged');renderBar(q,true,report);
+  cueKey(null);remember(cursor+1);
   setMicBusy(false);
-  $('#micRead').textContent='本句已结束';
+  $('#micRead').textContent=guided?'麦克风已关闭':'本句已结束';
   $('#micNext').textContent=cursor+1===deck.length?'看结果':'下一句';
   $('#micResults').hidden=false;
   const {pitches,beats,targets,extra}=report;
@@ -1935,6 +2141,10 @@ function finishMicBar(s){
   $('#micResults').innerHTML=cells.join('');
   const title=report.pass?(first&&assisted?'提示后通过':'音高和节奏都对了'):extra.length?'多弹了 '+extra.length+' 个音':!report.pitchOK?'再核对一下音高':'音高对了，再稳住拍子';
   explain(title,`音高 ${pitches}/${n}　合拍 ${beats}/${n}${first?'':'　重弹不重复计分'}`);
+  if(guided){
+    micInfo(report.pass?'起音和拍点都对了，继续下一步。':q.model?'这是示范，不计分。看一遍上面的指法，再试下一句。':'这句稍后会再练。先看上面的音名和拍点，再继续。');
+    return;
+  }
   micInfo('按每次下键的起音判断节奏，不评松键时间。'+(report.pass?'':'可以听示范，再弹一次。'));
 }
 $('#micGo').onclick=beginMic;
@@ -1943,10 +2153,246 @@ $('#micSingle').onclick=()=>{if(!solo())choose('listen')};
 $('#micBar').onclick=()=>{if(solo())choose('mic')};
 window.addEventListener('pagehide',()=>cancelMic());
 window.addEventListener('hashchange',()=>{
-  if(location.hash==='#mic'&&!byEar())choose('mic');
+  followCourse(location.hash==='#mic');
 });
 
-start();
+// 跟练与自由练习共用识谱、判音和历史。示范题只用于教学，不算作独立答题。
+const lessons=[
+  {title:'从中央 C 开始', teach:[7,8,9], test:[7,8,9]},
+  {title:'认识低音谱表', teach:[7,6,5], test:[7,6,5,8,9],bassC:true},
+  {title:'连起来读三个音', bars:true},
+  {title:'左右手各认五个音', teach:[10,11,4,3], test:[10,11,4,3,6,8]},
+  {title:'找到两边的 C', teach:[12,13,14,2,1,0], test:[12,13,14,2,1,0,7]},
+  {title:'读完一个小节', bars:true}
+];
+const routeKey='piano.reading.course.v1';
+let guided=true, course=null, usePiano=typeof location!=='undefined'&&location.hash==='#mic';
+const lesson=()=>lessons[course.level]||{title:'每日巩固'};
+const guidedNote=(i,bassC=false)=>({notes:[i],high:i>7||i===7&&!bassC});
+function courseDeck(level){
+  const unit=lessons[level];
+  if(!unit){
+    // 完成全部阶段后，交替练单音和短句。
+    if(course.bars)return phraseSet(true).slice(0,4);
+    return shuffle([...all]).slice(0,8).map(i=>guidedNote(i,Math.random()<.5));
+  }
+  if(level===2){
+    const high=notes=>({notes,high:true,base:7,half:2});
+    const low=notes=>({notes,high:false,base:3,half:2});
+    return [{...high([7,8,9]),model:true},high([9,8,7]),{...low([7,6,5]),model:true},low([5,6,7]),high([7,8,7])];
+  }
+  if(unit.bars)return phraseSet(true);
+  const tests=shuffle(unit.test.slice());
+  if(tests[0]===unit.teach.at(-1))tests.push(tests.shift());
+  return unit.teach.map(i=>({...guidedNote(i,unit.bassC),model:true}))
+    .concat(tests.map(i=>guidedNote(i,unit.bassC)));
+}
+function loadCourse(){
+  try{
+    const c=JSON.parse(localStorage.getItem(routeKey));
+    if(c&&Number.isInteger(c.level)&&c.level>=0&&c.level<=lessons.length&&
+       Array.isArray(c.deck)&&c.deck.length&&c.deck.length<40&&Array.isArray(c.results)&&
+       c.deck.every(q=>Array.isArray(q.notes)&&[1,3,4].includes(q.notes.length)&&q.notes.every(i=>all.includes(i)))&&
+       Number.isInteger(c.cursor)&&c.cursor>=0&&c.cursor<=c.deck.length&&
+       c.results.length>=c.cursor&&c.results.length<=c.cursor+1)return c;
+  }catch{}
+  return {level:0};
+}
+function remember(position=cursor){
+  if(!guided||!course||!deck.length)return;
+  course.deck=deck;course.results=results;course.cursor=position;
+  course.assisted=position===cursor&&assisted;
+  course.date=today();
+  try{localStorage.setItem(routeKey,JSON.stringify(course))}catch{saved=false}
+}
+function freshCourse(review){
+  course.repair=!!review;
+  course.assisted=false;
+  course.cursor=0;course.results=[];
+  course.deck=review||courseDeck(course.level);
+  const mode=course.deck[0].notes.length===1?(usePiano?'listen':'solo'):(usePiano?'mic':'phrase');
+  // 新的一组题先穿插同一练法中前一天需要巩固的内容，避免跳到尚未教过的音。
+  if(!review){
+    const unit=lessons[course.level];
+    const known=new Set(lessons.slice(0,course.level).flatMap(x=>x.teach||[]));
+    const queue=data.due[mode].filter(e=>e.date<today()&&
+      (soloFor(e.q)?e.q.notes.every(i=>known.has(i)):(!unit||course.level>2))&&
+      !course.deck.some(q=>!q.model&&signature(q)===signature(e.q))).slice(0,2);
+    course.deck.unshift(...queue.map(e=>({...clean(e.q),due:true})));
+    for(const q of course.deck){
+      if(!q.model&&data.due[mode].some(e=>e.date<today()&&signature(q)===signature(e.q)))q.due=true;
+    }
+  }
+}
+function soloFor(q){return q.notes.length===1}
+function followCourse(piano=usePiano){
+  releaseMic();clearTimeout(timer);stopBeat();
+  guided=true;usePiano=piano;
+  course??=loadCourse();
+  if(!course.deck)freshCourse();
+  if(course.cursor===course.deck.length&&course.date!==today())planNext();
+  deck=course.deck;results=course.results;cursor=course.cursor;
+  isReview=course.repair;lastDay=today();streak=0;extra=0;
+  kind=soloFor(deck[0])?(piano?'listen':'solo'):(piano?'mic':'phrase');
+  $('#tempo').value=String(course.repair?40:50);
+  const hadHelp=course.assisted;
+  setPracticeUI();
+  showQuestion(hadHelp);
+}
+function needsWork(){
+  const seen=new Set();
+  return course.deck.filter((q,j)=>{
+    const key=signature(q);
+    if(q.model||course.results[j]==='hit'||seen.has(key))return false;
+    seen.add(key);return true;
+  });
+}
+function planNext(){
+  const missed=needsWork();
+  if(missed.length){
+    const practice=shuffle(missed.map(q=>({...clean(q),spaced:true})));
+    if(practice.length===1){
+      const other=course.deck.find((q,i)=>course.results[i]==='hit'&&signature(q)!==signature(practice[0]));
+      if(other)practice.unshift(clean(other));
+    }
+    freshCourse(practice);
+  }else{
+    if(course.level===lessons.length)course.bars=!course.bars;
+    else course.level++;
+    freshCourse();
+  }
+}
+function courseSummary(){
+  const missed=needsWork(), count=deck.filter(q=>!q.model).length;
+  const hits=results.filter(r=>r==='hit').length;
+  const nextUnit=lessons[course.level+1];
+  const unit=solo()?'个音':'句';
+  $('#summary').textContent=missed.length?'还有 '+missed.length+' '+unit+'要巩固':
+    nextUnit?'第 '+(course.level+1)+' 阶段完成':course.level===lessons.length?'这组练完了':'六个阶段都练完了';
+  const missedNames=missed.slice(0,4).map(q=>id(q.notes[0])).join('、')+(missed.length>4?' 等':'');
+  const note=missed.length?(solo()?'接着练 '+missedNames+'。':'接着练刚才需要帮助的短句。'):
+    nextUnit?'可以歇一会儿，下次会接着练。':'今天可以收琴了，下次会有新的练习。';
+  $('#detail').textContent='独立答对 '+hits+' / '+count+'　'+note;
+  if(!saved)$('#detail').textContent='独立答对 '+hits+' / '+count+'。当前浏览器无法保存进度。';
+  $('#again').textContent=missed.length?'再练一次':nextUnit?'下一步 · '+nextUnit.title:'再练一组';
+  $('#advance').hidden=$('#review').hidden=true;
+  $('#summary').focus({preventScroll:true});
+}
+function renderCourseStatus(){
+  if(!guided)return;
+  const q=current();
+  $('#stageTag').textContent=course.level<lessons.length?'第 '+(course.level+1)+' 阶段':'日常';
+  $('#stageName').textContent=lesson().title;
+  $('#roundLabel').textContent=!q?'已练完':q.due?'隔日复习':course.repair?'再练一次':q.model?'跟着练':'自己试';
+}
+function cueKey(i){
+  keys.forEach((k,j)=>k.classList.toggle('cue',i===j&&!byEar()));
+  const map=$('#keyMap');
+  map.hidden=i==null||!byEar();
+  if(!map.hidden){
+    const whites=all.map(k=>'<rect x="'+(k*12+1)+'" y="1" width="11" height="48" rx="1.5" fill="'+(i===k?'#ff8545':'#fffefa')+'"/>').join('');
+    const blacks=blackAfter.map(k=>'<rect x="'+((k+1)*12-3)+'" y="0" width="7" height="29" rx="1" fill="#39342f"/>').join('');
+    map.innerHTML='<svg viewBox="0 0 181 50" aria-hidden="true"><rect width="181" height="50" rx="2" fill="#706960"/>'+whites+blacks+'<circle cx="'+(7*12+6.5)+'" cy="41" r="2" fill="'+(i===7?'white':'#fa824b')+'"/></svg>';
+  }
+}
+function describeKey(q){
+  const i=q.notes[0];
+  if(i===7)return q.high?'在钢琴中间找到一对黑键，它们左边紧挨着的白键就是中央 C。':'换了低音谱号，最上方小短线上的音还是中央 C。';
+  if(i===8)return '中央 C 右边第一个白键，音符贴着最下面那条线的下方。';
+  if(i===9)return '中央 C 右边第二个白键，音符在最下面那条线上。';
+  if(i===6)return '中央 C 左边第一个白键，音符贴着最上面那条线的上方。';
+  if(i===5)return '中央 C 左边第二个白键，音符在最上面那条线上。';
+  const steps=Math.abs(i-7);
+  return '从中央 C 向'+(i<7?'左':'右')+'数 '+steps+' 个白键，谱上在'+place(i,q.high).position+'。';
+}
+function teachNote(q,playing=false){
+  const i=q.notes[0],demo=q.model||assisted||results.length>cursor;
+  const title=i===7?'中央 C':id(i);
+  if(demo){
+    cueKey(i);
+    if(byEar())explain((playing?'请弹':'先找到')+(i===7?'':' ')+title+' · '+sol[i%7],describeKey(q));
+    else{
+      const first=i===7&&q.high&&q.model;
+      explain('点橙色的白键'+(first?'，这是中央 C':' · '+title+'（'+sol[i%7]+'）'),
+        first?'橙色音符在五线谱下方的小短线上，唱作 do。':describeKey(q));
+    }
+  }else{
+    cueKey(null);
+    explain(byEar()?(playing?'请弹出谱上的音':'看谱，准备在钢琴上找这个音'):'看谱，自己点出对应的白键',
+      q.due?'再认一次上次没记牢的音。':clefName(q.high)+' · 先看音符在线上还是间里');
+  }
+  if(byEar())micInfo(playing?'弹对自动换题。松开手，看到下一个音再弹。':'点「开始听琴」并允许使用麦克风，看到「请弹」再弹。');
+}
+function handCue(q){
+  if(course.level===2)return (q.high?'右手':'左手')+'拇指放中央 C，手指依次向'+(q.high?'右':'左');
+  return setup(q)+'，五指依次放好';
+}
+function teachBar(q){
+  const k=entries.length;
+  if(byEar()){
+    if(q.model||assisted){
+      cueKey(q.notes[0]);
+      explain('依次弹 '+q.notes.map(i=>id(i)).join(' → '),handCue(q)+' · '+rhythm(q));
+    }else explain(handCue(q),rhythm(q));
+    micInfo('点「开始听琴」，等 4 拍，看到「开始」后跟着亮起的音弹。');
+  }else if(q.model||assisted||retryCount){
+    cueKey(q.notes[k]);
+    const g=$('#music [data-beat="'+k+'"]');
+    g?.classList.add('listening');
+    explain('点第 '+(k+1)+' 个音 · '+id(q.notes[k]),'从左往右读，跟着亮起的白键点。');
+  }else{
+    explain('从左往右，点出 '+q.notes.length+' 个音','先找第一个音，音符升高就往右，降低就往左。');
+  }
+}
+function setupCourseQuestion(q,initial=false){
+  if(q.model||results.length>cursor||assisted)$('#hint').hidden=true;
+  if(solo())teachNote(q,!!mic?.ready);
+  else if(!initial||!byEar())teachBar(q);
+  if(results.length>cursor&&results[cursor]==='miss'&&solo())state('retry');
+}
+function setPracticeUI(){
+  $('#app').classList.toggle('guided',guided);
+  $('#pathStatus').hidden=!guided;
+  $('#backToPath').hidden=guided;
+  $('#freeName').hidden=guided;
+  $('#freeName').textContent=kindNames[kind];
+  $('#hint span').textContent=guided?'给我提示':'提示';
+  $('#app').dataset.kind=kind;
+  $('#app').classList.toggle('byEar',byEar());
+  $('#hitsLabel').textContent=real()?'自评通过':'独立答对';
+  stage.classList.toggle('sequence',!solo());
+  document.querySelectorAll('#lessons button').forEach(b=>b.setAttribute('aria-pressed',!guided&&b.dataset.kind===(byEar()?'mic':kind)));
+  preferences();
+}
+function openTools(){
+  const title=lesson().title;
+  $('#routeTitle').textContent=course.level<lessons.length?'第 '+(course.level+1)+' 阶段 · '+title:title;
+  $('#pathList').replaceChildren(...lessons.map((l,j)=>{
+    const row=document.createElement('li');
+    row.textContent=(j<course.level?'✓ ':j+1+'　')+l.title;
+    row.className=j===course.level?'current':j<course.level?'passed':'';
+    return row;
+  }));
+  $('#resumeGuided').hidden=guided;
+  $('#switchDevice').textContent=usePiano?'改用屏幕琴键跟练':'用真钢琴跟练';
+  openDialog($('#tools'));
+}
+function changeDevice(){
+  if($('#tools').open)$('#tools').close();
+  const piano=!usePiano;
+  try{window.history.replaceState(null,'',piano?'#mic':'#screen')}catch{}
+  followCourse(piano);
+}
+$('#guide').addEventListener('close',()=>{
+  if(!guided||!current()||!assisted||!['ask','hint','repeat'].includes(phase()))return;
+  setupCourseQuestion(current());
+});
+$('#more').onclick=openTools;
+$('#switchDevice').onclick=$('#useScreen').onclick=changeDevice;
+$('#resumeGuided').onclick=()=>{$('#tools').close();followCourse()};
+$('#backToPath').onclick=()=>followCourse();
+
+followCourse();
 })();
 </script>
 </body>
