@@ -48,6 +48,8 @@ li .ic{width:17px;height:17px}.now{color:var(--blue)}.now b{background:var(--blu
 .tip{justify-content:center;gap:8px;color:var(--dim);font-size:15px;line-height:1.6;text-align:center}
 .tip .ic{color:var(--blue);width:19px;height:19px}.actions{justify-content:center;gap:18px;flex-wrap:wrap;margin-top:24px}
 .mainbtn,.secondary{border-radius:15px;padding:0 28px;height:56px;min-width:218px;font-size:18px;font-weight:650;gap:11px}
+#returnDaily{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;touch-action:manipulation}
+#returnDaily:focus-visible{outline:3px solid #f38b47;outline-offset:3px}
 .mainbtn{color:#fff;background:var(--blue);box-shadow:0 3px 0 #173da8}.mainbtn:active{box-shadow:0 1px 0 #173da8}
 .mainbtn .ic{width:23px;height:23px}.secondary{color:#383e4e;border:1px solid #dadbd9;box-shadow:0 2px 0 #1529470a;min-width:160px;font-size:16px;height:55px}
 @media(hover:hover){.mainbtn:hover{background:#1f46c4}.secondary:hover,.small:hover,#quit:hover{color:var(--blue);background:#f4f6ff}}
@@ -513,6 +515,13 @@ window.pianoEar={start,stop};
 'use strict';
 const $=q=>document.querySelector(q);
 const work=$('#work'),ear=window.pianoEar;
+const daily=/(?:^|[?&])daily=1(?:&|$)/.test(window.location?.search||'');
+const through=()=>daily&&!demo&&stage!==1;
+function backToReading(){
+  const url=window.location;
+  const base=url?.protocol==='file:'?(url.pathname.endsWith('/studio.html')?'./index.html':'./钢琴识谱练习.html'):'./';
+  return base+(daily?'?daily=1':'')+(mode==='piano'?'#mic':'#screen');
+}
 const icon=id=>`<svg class="ic" aria-hidden="true"><use href="#${id}"/></svg>`;
 const stripe=`<svg viewBox="0 0 166 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 10Q73-3 162 6Q97 5 32 13" stroke="currentColor" stroke-linecap="round" stroke-width="3" fill="none"/></svg>`;
 const labels=['C3','D3','E3','F3','G3','A3','B3','C4'];
@@ -613,9 +622,18 @@ function fresh(p,others,old,match=false){
 }
 function nextLesson(){
   if(demo)return {bpm:50,xs:first.slice(),due:false};
-  const list=records(),prev=list[0],due=!!prev&&prev.date!==day();
-  const tempo=(due?prev.bpm:prev?.next)||50;
-  const seen=[...list.flatMap(r=>[r.xs,r.ys]),...(db.exposed||[]),...examples];
+  const list=records(),[prev,prior]=list;
+  const newDay=!!prev&&prev.date!==day();
+  // 只做一组日课也能进阶。两天同速、两条谱都独立通过，才兑现提速。
+  // 普通模式当天连过两组产生的提速建议不直接带入日课。
+  const advance=daily&&prev?.daily&&prev.clear&&prev.repeated&&prev.retained&&
+    prior?.clear&&prior.date!==prev.date&&prior.bpm===prev.bpm;
+  const tempo=daily&&prev?(advance||prev.next<prev.bpm?prev.next:prev.bpm):
+    (newDay?prev.bpm:prev?.next)||50;
+  const due=newDay&&!advance&&tempo===prev.bpm;
+  // 真琴与屏幕各自评估。日课挑新谱时也避开另一种方式弹过的谱。
+  const recent=daily?db.piano.concat(db.screen):list;
+  const seen=[...recent.flatMap(r=>[r.xs,r.ys]),...(db.exposed||[]),...examples];
   // 完成复查之前保持同速。当天练顺后，换一处跳进或级进。
   let wanted=prev?.focus;
   if(!prev||!due&&prev.transfer&&prev.to===6){
@@ -631,7 +649,9 @@ function nextLesson(){
 }
 // 一拍、两拍均按前后起音之差核对。屏幕只额外测通往第四个音的长按。
 function analyse(xs,durs,hits,beat,touch){
-  const notes=hits.filter(h=>!h.wrong.length&&!h.hinted).length;
+  const issues=hits.flatMap((h,j)=>h.wrong.length||h.hinted?
+    [{j,midi:h.wrong[0]??keys[xs[j]],hinted:h.hinted}]:[]);
+  const notes=hits.length-issues.length;
   const links=hits.slice(1).map((v,j)=>{
     const u=hits[j],target=durs[j]*beat,dt=v.t-u.t;
     const error=dt-target;
@@ -647,15 +667,17 @@ function analyse(xs,durs,hits,beat,touch){
       badIndex:u.wrong.length||u.hinted?j:j+1};
   });
   const steady=links.filter(t=>t.ok).length;
-  return {notes,steady,links,focus:links.reduce((a,b)=>a.rank>b.rank?a:b),all:steady===links.length&&notes===xs.length};
+  return {notes,issues,steady,links,focus:links.reduce((a,b)=>a.rank>b.rank?a:b),all:steady===links.length&&notes===xs.length};
 }
 function describe(f){
+  if(f.wrong&&f.actual[0]===keys[f.a]&&f.actual[1]===keys[f.b])return '这两个音用过提示';
   if(f.wrong)return (f.badIndex===f.j?labels[f.a]:labels[f.b])+' 还没一次找准';
   if(f.short)return '两拍音松早了';
   if(f.ok)return '这一处接得很稳';
   return labels[f.b]+(f.error<0?' 早了 ':' 晚了 ')+fmt(Math.abs(f.error));
 }
 function explain(f){
+  if(f.wrong&&daily&&!demo)return '橙色音符有错音或用过提示。现在单练 '+pairName(f)+'，找准再接拍。';
   if(f.wrong)return '先找准 '+labels[f.a]+'，再接 '+labels[f.b]+'。这次纠错用时不计节奏。';
   if(f.short)return labels[f.a]+(f.held<50?' 轻点了一下':' 按了 '+fmt(f.held))+'。数完两拍再松开。';
   if(f.ok)return '先把两拍音单独接稳，再换条新谱试试。';
@@ -685,7 +707,8 @@ function score(xs,options={}){
       const yy=y-(n+3)*gap/2,half=short?j===0&&lesson.focus.beats===2:durations[j]===2;
       const st=x-gap*.57;
       const group=options.focus!=null&&[options.focus,options.focus+1].includes(j);
-      const color=group?'#2954da':'#1d2332';
+      const issue=daily&&options.issues?.some(item=>item.j===j);
+      const color=issue?'#be4f27':group?'#2954da':'#1d2332';
       layer+=`<g id="n${j}" style="color:${color}"><rect class="band" x="${x-30}" y="5" width="60" height="${h-11}" rx="15" fill="#3966e9" opacity="${group?.11:0}"/>
       ${n===7?`<path stroke="currentColor" stroke-width="2" d="M${x-1.05*gap} ${yy}h${2.1*gap}"/>`:''}
       <path d="M${st} ${yy+.09*gap}v${3.21*gap}" stroke="currentColor" stroke-width="${gap*.115}"/>
@@ -720,12 +743,19 @@ function framePage(state,index){
 }
 function home(){
   demo=false;trials=[];pass=0;lesson=nextLesson();framePage('home',0);
-  const back=window.location?.protocol==='file:'?(window.location.pathname.endsWith('/studio.html')?'./index.html':'./钢琴识谱练习.html'):'./';
-  $('#backReading').href=back+(mode==='piano'?'#mic':'#screen');
+  const back=$('#backReading');
+  back.href=backToReading();
+  if(daily){
+    back.title='返回今日练习';back.setAttribute('aria-label',back.title);
+    $('#backReading span').textContent='今日练习';
+  }
   for(const input of ['piano','screen'])$('#'+input).setAttribute('aria-pressed',String(mode===input));
   hero(lesson.due?'隔天，<span>换谱再试'+stripe+'</span>':'让左手<span>连起来'+stripe+'</span>',
     lesson.due?'第一遍不提示，看看上次练过的地方今天还顺不顺。':'先弹两小节，找出最容易卡住的地方。',
     lesson.due?'今日复查 · 左手':'今日练习 · 低音谱表');
+  if(daily)hero('眼睛<span>先走一步'+stripe+'</span>',
+    '先找起音，看第二个音往哪走。心里数四拍，再弹第一音。',
+    '今日练习 · 第 3 步 · '+(lesson.due?'隔天换谱':'左手视奏'));
   work.innerHTML=score(lesson.xs)+`<p class="tip">${icon('hint')}左手小指放在 F3，拇指放在中央 C。空心音符数两拍。</p>
     <div class="actions">${button('go',mode==='piano'?'开始听琴':'开始练习',mode==='piano'?'mic':'keys')}${button('watch','看一遍演示','play','secondary')}</div>`;
   $('#foot').textContent=mode==='piano'?'琴声只在本机分析，不录音。手边没有钢琴时，可以切到屏幕。':'用手指点屏幕琴键。遇到空心音符，按住两拍再松开。';
@@ -813,6 +843,9 @@ function begin(index,keepListening=false){
     '第一音弹响后开始计拍。空心音符数两拍再换键。',demo?'示例演奏 · 第一遍':lesson.due?'隔天复查 · 新谱首遍':'低音谱表 · 左手');
   if(index===1)hero('只练 '+pairName(f),f.beats===2?'第一个音数满两拍，再弹第二个音。连续接准两次。':'一拍弹一个音。连续接准两次。','拆练 · 第 '+(trials.length+1)+' 次');
   if(index===2)hero('换一条新谱，连起来弹','手位和速度都不变。先看完整句，再弹第一音。','换谱验收 · 只看第一遍');
+  if(through())hero(index===0?'弹这个，看下一个':'换一条谱，继续往前看',
+    '弹蓝色音符时，看浅蓝框里的下一音。弹错也往下走，不回头重弹。',
+    index===0?(lesson.due?'隔天复查 · 左手':'初见 · 左手'):'换谱 · 左手');
   const simulated=demo||mode==='screen';
   work.innerHTML=score(run.xs)+'<div class="beats">'+Array.from({length:index===1?f.beats+1:8},()=>'<i></i>').join('')+'</div>'+
     '<p id="coach" role="status">'+(simulated?'准备好就弹第一个音':'正在连接麦克风…')+'</p>'+
@@ -865,10 +898,14 @@ function blocked(err,index){
 function coach(t,warn=false){$('#coach').textContent=t;$('#coach').classList.toggle('warn',warn)}
 function paint(){
   if(view!=='live')return;
+  const reading=through();
   run.xs.forEach((v,j)=>{
     const el=$('#n'+j),hit=run.hits[j],now=j===run.hits.length;
-    el.style.color=hit?(hit.wrong.length||hit.hinted?'#be4f27':'#14806a'):now?'#2759de':'#1c2231';
-    el.querySelector('.band').setAttribute('opacity',now?'.1':'0');
+    // 日课整句演奏期间不闪红绿，留一格浅色预看区。
+    const past=reading?'#89909e':hit?.wrong.length||hit?.hinted?'#be4f27':'#14806a';
+    el.style.color=hit?past:now?'#2759de':'#1c2231';
+    const band=reading?j===run.hits.length+1:now;
+    el.querySelector('.band').setAttribute('opacity',band?'.12':'0');
     el.querySelector('.under').setAttribute('opacity',now?'1':'0');
   });
 }
@@ -889,9 +926,13 @@ function accept(i,t,midi){
   lastInput=t;
   const j=run.hits.length,expected=run.xs[j];
   if(i!==expected){
-    run.wrong.push(midi);$('[data-midi="'+midi+'"]')?.classList.add('miss');
-    coach('听到 '+name(midi)+'，请再看蓝色音符。'+(run.wrong.length>1?'试试 '+labels[expected]+'。':''),true);
-    return;
+    run.wrong.push(midi);
+    // 日课首遍和换谱每次起音都占一个位置。拆练和原有流程仍等改对。
+    if(!through()){
+      $('[data-midi="'+midi+'"]')?.classList.add('miss');
+      coach('听到 '+name(midi)+'，请再看蓝色音符。'+(run.wrong.length>1?'试试 '+labels[expected]+'。':''),true);
+      return;
+    }
   }
   const hit={t,wrong:run.wrong,hinted:run.hinted};
   run.hits.push(hit);run.wrong=[];run.hinted=false;run.mark=-1;
@@ -903,7 +944,8 @@ function accept(i,t,midi){
     if($('#help'))$('#help').disabled=true;
     done();return hit;
   }
-  coach(stage===1&&run.durs[j]===1?'隔一拍接下一个音':'看蓝色音符，保持一拍一音。');
+  coach(through()?(j===run.xs.length-2?'最后一音，稳稳收住':'跟着拍子，眼睛看下一音。'):
+    stage===1&&run.durs[j]===1?'隔一拍接下一个音':'看蓝色音符，保持一拍一音。');
   tick();return hit;
 }
 
@@ -974,11 +1016,11 @@ function comparison(f){
 function diagnosis(){
   framePage('diagnosis',1);const f=lesson.focus;
   hero(describe(f),explain(f),demo?'示例诊断 · 只改一处':'第一遍 · 只改一处');
-  work.innerHTML=score(lesson.xs,{focus:f.j})+comparison(f)+'<div class="actions">'+button('drill',demo?'下一步 · 拆练':'只练这两个音')+'</div>';
+  work.innerHTML=score(lesson.xs,{focus:f.j,issues:lesson.before.issues})+comparison(f)+'<div class="actions">'+button('drill',demo?'下一步 · 拆练':'只练这两个音')+'</div>';
   $('#drill').onclick=()=>begin(1);
   $('#model').onclick=()=>listen('model',f,false);
   if($('#mine'))$('#mine').onclick=()=>listen('mine',f,true);
-  $('#foot').textContent=f.skip?'错音和提示后的纠正不参与节奏判断。':
+  $('#foot').textContent=f.skip?'错音或用过提示的音，前后两处换键都不计合拍。':
     '根据起音时间合成回放，不保留原始录音。'+(f.dt>5000?'超过 5 秒的间隔试听时缩至 5 秒。':'');
   if(demo){
     $('#foot').textContent='正在演示 · 先听抢拍的示例，再听标准节奏。';
@@ -1000,7 +1042,7 @@ function saveRound(){
   const repeated=due&&last?.bpm===bpm;
   const retained=due&&novel?before.links[locate(xs,wanted)]?.ok:null;
   const clear=post.all&&before.all&&novel&&novelEnd;
-  const raise=clear&&last?.clear&&last.bpm===bpm;
+  const raise=clear&&last?.clear&&last.bpm===bpm&&(!daily||repeated&&retained);
   const ease=post.steady<=2&&before.steady<=2;
   const next=Math.min(76,Math.max(40,bpm+(raise?4:ease?-4:0)));
   const target=!transferable.ok?focus:post.all?focus:post.focus;
@@ -1008,6 +1050,11 @@ function saveRound(){
     date:day(),bpm,next,clear,due,retained,repeated,xs,ys,novel,novelEnd,focus:summaryFocus(target),
     aim:summaryFocus(focus),before:before.notes,after:post.notes,from:before.steady,to:post.steady,transfer:transferable.ok,
     seconds:Math.round(lesson.ms/1000)};
+  if(daily){
+    entry.daily=true;
+    entry.beforeIssues=before.issues;
+    entry.afterIssues=post.issues;
+  }
   lesson.record=entry;list.unshift(entry);list.splice(80);store();
 }
 function result(){
@@ -1021,15 +1068,20 @@ function result(){
   const stat=(a,b)=>`<div class="metric"><strong>${a}</strong><span>${b}</span></div>`;
   const gap=v=>v.skip?'—':fmt(v.dt);
   const review=demo||r.retained==null?'':('隔天首遍'+(r.retained?'接准了。':'还需巩固。'));
-  work.innerHTML=score(lesson.ys,{focus:test.j})+`<div class="metrics">
+  const finish=daily&&!demo&&memory;
+  const again=finish?'<a id="returnDaily" class="mainbtn">去第 4 步'+icon('right')+'</a>'+button('again','再练一组','retry','secondary'):
+    button('again',demo?'轮到我练':'再练一组')+button('end','回到首页','check','secondary');
+  work.innerHTML=score(lesson.ys,{focus:test.j,issues:post.issues})+`<div class="metrics">
     ${stat(post.notes+' / 7','首次找对')+stat(post.steady+' / 6','换键合拍')+stat(gap(test),'这一处的间隔')}</div>
-    <div class="tip">${pairName(f)}　首句 ${gap(f)}　·　目标 ${fmt(f.target)}</div>
+    <div class="tip">${daily&&post.issues.length?'橙色为错音或用过提示的音':pairName(f)+'　首句 '+gap(f)+'　·　目标 '+fmt(f.target)}</div>
     <div class="resultLead" id="nextplan"></div>
-    <div class="actions">${button('again',demo?'轮到我练':'再练一组')+button('end','回到首页','check','secondary')}</div>`;
+    <div class="actions">${again}</div>`;
   $('#nextplan').textContent=demo?'轮到你时，拆练哪两个音由你的第一遍决定。':
-    review+(r.next>r.bpm?'连续两组都准了，下组加快到 '+r.next+' BPM。':r.next<r.bpm?'下组放慢到 '+r.next+' BPM。':'下组保持 '+r.bpm+' BPM。')+
-    '下次隔天打开，先测 '+pairName(r.focus)+'。';
-  $('#again').onclick=()=>{home();begin(0)};$('#end').onclick=home;
+    review+(r.next>r.bpm?(daily?'两天同速都准了，':'连续两组都准了，')+'下组试试 '+r.next+' BPM。':r.next<r.bpm?'下组放慢到 '+r.next+' BPM。':'下组保持 '+r.bpm+' BPM。')+
+    (daily&&r.next!==r.bpm?'':'下次隔天打开，先测 '+pairName(r.focus)+'。');
+  if(finish)$('#returnDaily').href=backToReading();
+  else $('#end').onclick=home;
+  $('#again').onclick=()=>{home();begin(0)};
   $('#foot').textContent=demo?'本次演示未写入练习记录。':memory?'本组弹奏约 '+r.seconds+' 秒，已保存在本机。拆练不计入换谱成绩。':'当前浏览器无法保存此次记录，刷新后可能丢失。';
 }
 function history(){
@@ -1052,7 +1104,8 @@ function history(){
       const item=document.createElement('div');item.className='stat';
       const col=(a,b)=>{const d=document.createElement('div'),t=document.createElement('strong'),u=document.createElement('span');t.textContent=a;u.textContent=b;d.append(t,u);item.append(d)};
       col(pairName(r.aim)+(r.transfer?' · 合拍':' · 再练'),r.date+' · '+r.bpm+' BPM');
-      col('首次找对 '+r.after+'/7','换键合拍 '+r.to+'/6'+(r.retained!=null?' · 隔天'+(r.retained?'通过':'再练'):''));
+      const pitch=r.daily?(r.novel?'初见 ':'首句 ')+r.before+'/7 · 换谱 '+r.after+'/7':'首次找对 '+r.after+'/7';
+      col(pitch,'换键合拍 '+r.to+'/6'+(r.retained!=null?' · 隔天'+(r.retained?'通过':'再练'):''));
       box.append(item);
     }
   }
@@ -1083,8 +1136,8 @@ window.addEventListener('resize',()=>{
   const el=$('.score');if(!el)return;
   if(view==='live'){el.outerHTML=score(run.xs);paint()}
   else if(view==='home')el.outerHTML=score(lesson.xs);
-  else if(view==='diagnosis')el.outerHTML=score(lesson.xs,{focus:lesson.focus.j});
-  else if(view==='result')el.outerHTML=score(lesson.ys,{focus:assessed().j});
+  else if(view==='diagnosis')el.outerHTML=score(lesson.xs,{focus:lesson.focus.j,issues:lesson.before.issues});
+  else if(view==='result')el.outerHTML=score(lesson.ys,{focus:assessed().j,issues:lesson.after.issues});
 });
 home();
 })();

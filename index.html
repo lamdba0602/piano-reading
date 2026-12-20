@@ -999,6 +999,70 @@ header nav{gap:18px;margin-left:auto}
  #app.guided[data-kind=solo] #stageName{font-size:15px}
  #app.guided[data-kind=solo] #stageTag{padding-block:2px}
 }
+/* 日课用同一块谱架。进入原有跟练时收起，不遮住谱面和键盘。 */
+#app.inDay>:not(header):not(#dailyCard),#app.inDay #sound{display:none!important}
+#dailyCard{margin:0 auto;max-width:830px;background:var(--paper);border:1px solid #ddd6c8;
+ border-radius:26px;box-shadow:0 4px #e9e3d6,0 10px 30px #493a2010;overflow:hidden;text-align:center}
+#dailyPath{display:flex;align-items:center;justify-content:center;padding:22px 6%;margin:0;
+ list-style:none;background:#fffaf1;border-bottom:1px solid #eee8dd}
+#dailyPath li{display:flex;align-items:center;gap:7px;white-space:nowrap;font-weight:600;color:#827b70}
+#dailyPath li+li{flex:1}
+#dailyPath li+li:before{content:'';flex:1;border-top:1.5px dashed #d6cfc2;margin:0 10px 0 18px}
+#dailyPath b{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#ede9e0;font-size:14px}
+#dailyPath .now{color:#bc4516}
+#dailyPath .now b{background:#d8511c;color:white}
+#dailyPath .past{color:#197858}
+#dailyPath .past b{background:#d7f3e6}
+#dailyBody{padding:clamp(22px,4svh,42px) 5% 18px}
+#dailyLabel{font-weight:650;font-size:15px;color:#2357c8}
+#dailyTitle{margin:10px auto 12px;font-size:clamp(25px,4vw,36px);line-height:1.35;letter-spacing:.02em;outline:none}
+#dailyLead,#dailyCue{font-size:clamp(16px,2.3vw,19px);line-height:1.65;margin:0 auto;max-width:32em;text-wrap:pretty}
+#dailyLead{color:#645f57}
+#dailyCue{font-weight:600;min-height:1.7em;margin:20px auto 0;color:#185e50}
+#dailyCue.warn{color:#b44318}
+#fingerLine{margin:22px auto;display:flex;justify-content:center;max-width:590px;gap:clamp(5px,1.5vw,14px)}
+#fingerLine span{flex:1;max-width:74px;padding:10px 0 8px;border:1px solid #dad5c8;border-radius:12px;background:white;
+ box-shadow:0 4px #e7e2d6;line-height:1.35;font-weight:600;font-size:clamp(13px,1.8vw,16px);color:#66635f}
+#fingerLine b{font-size:clamp(23px,4.4vw,35px);color:var(--ink);display:block}
+#fingerLine .target{background:#ebf1ff;border-color:#537bea;box-shadow:0 4px #4972e0}
+#fingerLine .target b,#fingerLine .target{color:#204fc3}
+#fingerLine .played{background:#e1f5ec;border-color:#b9e4d2;box-shadow:0 4px #74b699}
+#fingerLine .played b{color:#157758}
+#dailyActions{gap:10px;justify-content:center;flex-wrap:wrap;margin:22px auto 10px}
+#dailyActions button{min-height:50px;font-size:17px;padding:11px 23px;border-radius:14px}
+#dailyActions .primary{background:#d64f18;border-color:#cb4612;box-shadow:0 3px #ac3e11}
+#dailyActions .primary:active{transform:translateY(2px);box-shadow:none}
+#dailyActions .primary:disabled{opacity:.6}
+#dailyFoot{margin:15px auto 0;max-width:38em;color:#736b62;line-height:1.6;font-size:14px}
+#dailyExit,#dailyOpen{min-height:44px;font-weight:600;font-size:15px;color:#2d52ae}
+#dailyExit{margin-bottom:10px}
+#dailyOpen{display:block;margin:0 auto}
+#dailyBook{border-radius:14px;background:#f2f6ff;text-align:left;padding:12px 16px;margin:10px 0 20px}
+#dailyBook h3{margin:0 0 5px;font-size:17px}
+#dailyBook p{font-size:14px;line-height:1.65;color:#424e62;margin:3px 0}
+#dailyBook details{font-size:14px;margin:8px 0 0}
+#dailyBook summary{cursor:pointer;color:#2150b7;font-weight:600}
+@media(max-width:610px){
+ #dailyPath{padding:16px 3%}
+ #dailyPath li{gap:4px;font-size:13px}
+ #dailyPath li+li:before{margin:0 3px 0 7px}
+ #dailyPath b{width:21px;height:21px;font-size:12px}
+ #dailyBody{padding:22px 4% 10px}
+ #dailyLabel{font-size:14px}
+ #dailyActions button{padding-inline:14px;font-size:16px}
+ #dailyActions{gap:9px}
+ #dailyFoot{font-size:13px}
+ #fingerLine{gap:4px}
+ #fingerLine span{border-radius:8px}
+}
+@media(max-width:360px){#dailyPath li+li:before{margin:0 1px 0 3px}#dailyPath li{font-size:12px}}
+@media(max-height:700px){
+ #dailyPath{padding-block:12px}
+ #dailyBody{padding-block:15px 6px}
+ #dailyTitle{margin-block:5px}
+ #dailyCue,#dailyActions,#dailyFoot,#fingerLine{margin-top:12px}
+ #dailyExit{margin-bottom:4px}
+}
 </style>
 </head>
 <body>
@@ -1037,6 +1101,22 @@ header nav{gap:18px;margin-left:auto}
    <button id="openHistory" class="row" aria-haspopup="dialog" aria-controls="history"><svg class="icon" aria-hidden="true"><use href="#chart"/></svg>练习进度</button>
   </nav>
  </header>
+ <section id="dailyCard" hidden aria-labelledby="dailyTitle">
+  <ol id="dailyPath" aria-label="今日练习"></ol>
+  <div id="dailyBody">
+   <div id="dailyLabel"></div>
+   <h2 id="dailyTitle" tabindex="-1"></h2>
+   <p id="dailyLead"></p>
+   <div id="fingerLine" hidden aria-label="按顺序弹，数字是指法，下方是琴键"></div>
+   <p id="dailyCue" role="status"></p>
+   <div id="dailyActions" class="row">
+    <button id="dailyDo" class="primary"></button>
+    <button id="dailyOther" class="secondary" hidden></button>
+   </div>
+   <p id="dailyFoot"></p>
+  </div>
+  <button id="dailyExit">直接练识谱</button>
+ </section>
  <section id="stage" data-state="ask" aria-label="看谱找琴键">
   <div class="row status">
    <div id="pathStatus" class="row"><span id="stageTag"></span><strong id="stageName"></strong></div>
@@ -1062,7 +1142,7 @@ header nav{gap:18px;margin-left:auto}
    <div id="prize" hidden></div>
    <h2 id="summary" tabindex="-1"></h2>
    <p id="detail"></p>
-   <div class="row"><button class="secondary" id="review">再练错音</button><button class="primary" id="again">再来一轮</button><button class="secondary" id="advance">练四拍短句</button></div>
+   <div class="row"><button class="secondary" id="review">再练错音</button><button class="primary" id="again">再来一轮</button><button class="secondary" id="keepReading" hidden>加练识谱</button><button class="secondary" id="advance">练四拍短句</button></div>
   </div>
   <!-- 原创小猫，耳机和表情随练习状态变化。 -->
   <svg id="cat" viewBox="0 0 190 132" aria-hidden="true">
@@ -1157,6 +1237,7 @@ header nav{gap:18px;margin-left:auto}
   <div class="anchor">中央 C</div>
   <button class="row control" id="labels" role="switch" aria-checked="true">显示音名<span class="track"></span></button>
  </div>
+ <button id="dailyOpen">今日练习 · 手指、识谱和视奏 →</button>
 </main>
 <dialog id="tools" aria-labelledby="toolsTitle">
  <div class="row dialog-head"><h2 id="toolsTitle">更多</h2><button class="close" aria-label="关闭"><svg class="icon"><use href="#x"/></svg></button></div>
@@ -1192,6 +1273,7 @@ header nav{gap:18px;margin-left:auto}
 </dialog>
 <dialog id="history" aria-labelledby="historyTitle">
  <div class="row dialog-head"><h2 id="historyTitle">练习进度</h2><button class="close" aria-label="关闭"><svg class="icon"><use href="#x"/></svg></button></div>
+ <div id="dailyBook"></div>
  <h3 id="bookTitle">逐音进度 <span id="stableTotal"></span></h3>
  <div id="collection"></div>
  <p id="runHelp"></p>
@@ -1472,6 +1554,7 @@ function inRange(q){
   return data.mode==='mix'||(data.mode==='treble')===q.high;
 }
 function start(review=null){
+  readingDay=false;showDay(false);
   guided=false;
   $('#tempo').value=String(data.bpm||50);
   releaseMic();
@@ -1563,7 +1646,7 @@ function pauseTrial(){
   if(timedQuestion())coverNote();
 }
 function startTrial(flow=false){
-  if(!timedQuestion()||trial)return;
+  if(inDay||!timedQuestion()||trial)return;
   const blocked=document.hidden||$('dialog[open]')||(byEar()&&!mic?.ready);
   if(flow!==true||blocked)coverNote();
   if(blocked)return;
@@ -1600,6 +1683,7 @@ function measure(time){
 }
 function showQuestion(resumeHelp=false,flow=false){
   stopTrial();
+  $('#keepReading').hidden=true;
   $('#prize').hidden=true;
   const blind=precise()&&current()&&!current().model&&!current().pick;
   $('#app').classList.toggle('blind',!!blind);
@@ -1767,7 +1851,7 @@ function noteFeedback(){
 }
 function scheduleNext(){
   clearTimeout(timer);
-  if(!solo()||!['right','help'].includes(phase())||$('dialog[open]'))return;
+  if(inDay||!solo()||!['right','help'].includes(phase())||$('dialog[open]'))return;
   const q=current();
   // 真琴不等待动画、松键或余音消失，保留一个短暂的绿色确认。纠错时由用户重弹。
   const delay=q.pick?650:byEar()?(q.model?420:results[cursor]==='hit'?110:340):680;
@@ -1783,7 +1867,7 @@ function mistakes(){
 }
 function finish(){
   releaseMic();state('done');
-  if(guided){courseSummary();return}
+  if(guided){courseSummary();dailyReadingDone();return}
   const wrong=mistakes(), hit=results.filter(v=>v==='hit').length;
   const help=results.filter(v=>v==='assisted').length;
   const unit=solo()?'题':'句';
@@ -1804,6 +1888,7 @@ function choose(nextKind){
 $('#advance').onclick=()=>choose(kind==='listen'?'mic':solo()?'phrase':'real');
 $('#again').onclick=()=>{
   if(!guided){start();return}
+  if(readingDay&&dayEntry().reading){goStudio();return}
   planNext();followCourse();
 };
 $('#review').onclick=()=>start(mistakes());
@@ -2117,7 +2202,7 @@ $('#openGuide').onclick=()=>{
 };
 const accuracy=s=>s.total?Math.round(s.right/s.total*100)+'%':'—';
 $('#openHistory').onclick=()=>{
-  renderBook();
+  renderBook();dailyBook();
   const day=today(),stats=data.days[day]||emptyDay();
   const parts=stats.parts||{};
   const now=parts[kind];
@@ -2393,7 +2478,9 @@ function releaseMic(){
 }
 function cancelMic(text='已停止听琴。需要时再点开始。',warn=false){
   if(!mic)return;
+  const handSession=mic.hand;
   releaseMic();
+  if(handSession){handStopped(text,warn);return}
   if(!byEar()||!current())return;
   if(!solo()){
     state(assisted?'hint':'ask');
@@ -2427,20 +2514,21 @@ function idleLimit(s){
   clearTimeout(s.idle);
   s.idle=setTimeout(()=>{if(mic===s)cancelMic('暂时没有听到琴声，已自动关闭麦克风。')},45000);
 }
-async function beginMic(){
+async function beginMic(handSession=null){
   if(mic){cancelMic();return}
-  if(!byEar()||!current()||picking())return;
-  if(solo()&&['right','help'].includes(phase())){next();if(!current()||picking())return}
+  if(!handSession&&(!byEar()||!current()||picking()))return;
+  if(!handSession&&solo()&&['right','help'].includes(phase())){next();if(!current()||picking())return}
   if(!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode){
+    if(handSession){handStopped('无法听琴，请用 Safari 打开 HTTPS 网页。',true);return}
     micInfo('当前页面无法收音。请通过 HTTPS 或本机地址打开。iPad 请直接用 Safari 打开链接。',true);return;
   }
   clearTimeout(timer);stopBeat();
-  if(!solo()){
+  if(!handSession&&!solo()){
     state(assisted?'hint':'ask');
     micQuestion();
     $('#hint').hidden=true;
   }
-  const s={heard:[],prompt:true,ready:false};
+  const s={heard:[],prompt:true,ready:false,hand:handSession};
   mic=s;setMicBusy(true);
   micInfo('请允许使用麦克风。连接后会提示你何时开始弹奏。');
   try{
@@ -2483,6 +2571,7 @@ async function beginMic(){
 }
 function prepare(s){
   s.ready=true;clearTimeout(s.watch);
+  if(s.hand){handReady(s);return}
   if(solo()){
     $('#micRead').textContent='听琴中';
     micInfo('一次弹一个音，弹对自动换题。连续 45 秒没有起音会停止。');
@@ -2529,6 +2618,10 @@ function feedMic(s,{pcm,end}){
   if(!s.ready)prepare(s);
   const event=s.detector.push(pcm,end);
   if(!s.meterAt||end-s.meterAt>.05){meter(s.detector.level);s.meterAt=end}
+  if(s.hand){
+    if(event&&event.time>=s.from)hearHand(s,event);
+    return;
+  }
   if(event&&event.time>=s.from){
     if(solo()){
       if(!['right','help'].includes(phase()))hearSingle(s,event);
@@ -2621,7 +2714,7 @@ function finishMicBar(s){
   }
   micInfo('按每次下键的起音判断节奏，不评松键时间。'+(report.pass?'':'可以听示范，再弹一次。'));
 }
-$('#micGo').onclick=beginMic;
+$('#micGo').onclick=()=>beginMic();
 $('#micNext').onclick=()=>{if(cursor<results.length){cursor++;showQuestion()}};
 $('#micSingle').onclick=()=>{if(!solo())choose('listen')};
 $('#micBar').onclick=()=>{if(solo())choose('mic')};
@@ -2636,10 +2729,13 @@ window.addEventListener('pageshow',event=>{
   if(event.persisted&&leavingCourse!==undefined){
     try{if(localStorage.getItem(routeKey)!==leavingCourse)return window.location.reload()}catch{}
   }
+  if(event.persisted&&(inDay||readingDay&&phase()==='done')){readDays();enterDay();return}
   startTrial();
 });
 window.addEventListener('hashchange',()=>{
+  const wasDaily=inDay;
   pauseTrial();followCourse(location.hash==='#mic');
+  if(wasDaily)enterDay();
 });
 
 // 跟练与自由练习共用识谱、判音和历史。示范题只用于教学，不算作独立答题。
@@ -3033,6 +3129,7 @@ function freshCourse(plan){
   }else course.deck=plan.retry||makeBars(level);
 }
 function followCourse(piano=usePiano){
+  showDay(false);
   releaseMic();clearTimeout(timer);stopBeat();
   guided=true;usePiano=piano;
   course??=loadCourse();
@@ -3341,11 +3438,18 @@ function setupCourseQuestion(q,initial=false){
   else if(!initial||!byEar())teachBar(q);
   if(results.length>cursor&&results[cursor]==='miss'&&solo())state('retry');
 }
+function studioFile(){
+  return window.location?.protocol==='file:'&&!window.location.pathname.endsWith('/index.html')?'./视奏练习室.html':'./studio.html';
+}
+function studioLinks(asDay){
+  const url=studioFile()+(asDay?'?daily=1&v=2':'')+((guided?usePiano:byEar())?'#mic':'#screen');
+  document.querySelectorAll('.studioLink').forEach(link=>{link.href=url});
+  return url;
+}
 function setPracticeUI(){
-  const studio=window.location?.protocol==='file:'&&!window.location.pathname.endsWith('/index.html')?'./视奏练习室.html':'./studio.html';
-  document.querySelectorAll('.studioLink').forEach(link=>{
-    link.href=studio+((guided?usePiano:byEar())?'#mic':'#screen');
-  });
+  studioLinks(false);
+  $('#dailyOpen').hidden=!guided;
+  $('#dailyOpen').textContent=readingDay?'今日练习 · 第 2 步 · 返回日课':'今日练习 · 手指、识谱和视奏 →';
   $('#app').classList.toggle('guided',guided);
   $('#pathStatus').hidden=!guided;
   $('#backToPath').hidden=guided;
@@ -3374,10 +3478,11 @@ function openTools(){
 }
 function changeDevice(){
   if($('#tools').open)$('#tools').close();
-  const piano=!usePiano;
+  const piano=!usePiano,wasDaily=inDay;
   try{localStorage.setItem('piano.input.v1',piano?'piano':'screen')}catch{}
   try{window.history.replaceState(null,'',piano?'#mic':'#screen')}catch{}
   followCourse(piano);
+  if(wasDaily)enterDay();
 }
 $('#guide').addEventListener('close',()=>{
   if(!guided||!current()||!assisted||!['ask','hint','repeat'].includes(phase()))return;
@@ -3389,10 +3494,262 @@ $('#resumeGuided').onclick=()=>{$('#tools').close();followCourse()};
 $('#backToPath').onclick=()=>followCourse();
 
 document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&inDay){
+    if(course.date!==today()){followCourse();enterDay()}
+    return;
+  }
   if(!document.hidden&&guided&&course.date!==today()&&!$('dialog[open]')&&
      (phase()==='done'||cursor===0&&!results.length&&!assisted))followCourse();
 });
+// 日课只存新环节。识谱和视奏保留各自的题组、测速和复查标准。
+const dailyKey='piano.practice.day.v1';
+const handNames=['左手分开弹','左手连起来','右手分开弹'];
+const handPatterns=[[3,4,5,4,3],[2,3,4,5,4,3,2],[1,2,3,4,5,4,3,2,1]];
+const stepNames=['手指','识谱','视奏','曲子'];
+let inDay=false,readingDay=false,handRun=null,daySaved=true,days={};
+function readDays(){
+  try{
+    const book=JSON.parse(localStorage.getItem(dailyKey));
+    if(book&&typeof book==='object'&&!Array.isArray(book))days=book;
+  }catch{daySaved=false}
+}
+readDays();
+const dayEntry=()=>days[today()]??={hands:[]};
+function writeDay(){
+  try{localStorage.setItem(dailyKey,JSON.stringify(days))}catch{daySaved=false}
+}
+function studioRound(){
+  try{
+    const db=JSON.parse(localStorage.getItem('piano-studio-01'));
+    // 中途从麦克风换到屏幕也能完成日课，显示成绩时注明所用方式。
+    const list=['piano','screen'].map(mode=>{
+      const r=db?.[mode]?.find(row=>row.date===today()&&row.daily);
+      return r&&{...r,input:mode==='piano'?'真琴':'屏幕'};
+    });
+    return list.filter(Boolean).sort((a,b)=>b.at-a.at)[0];
+  }catch{return null}
+}
+function dayStep(){
+  const d=dayEntry();
+  if(d.hands.length<handNames.length)return 0;
+  if(!d.reading)return 1;
+  if(!studioRound())return 2;
+  return d.song?4:3;
+}
+function dayCue(text,warn=false){
+  $('#dailyCue').textContent=text;
+  $('#dailyCue').classList.toggle('warn',warn);
+}
+function dayButton(which,title,action){
+  const b=$(which);
+  b.hidden=!title;b.disabled=false;b.textContent=title||'';
+  b.onclick=()=>{if(inDay&&!b.hidden&&!b.disabled)action()};
+}
+function dayActions(main,go,alt,other){
+  dayButton('#dailyDo',main,go);
+  dayButton('#dailyOther',alt,other);
+}
+function dayFrame(n,label,title,lead,foot){
+  $('#dailyPath').innerHTML=stepNames.map((t,i)=>
+    '<li class="'+(i<n?'past':i===n?'now':'')+'"'+(i===n?' aria-current="step"':'')+'><b>'+(i<n?'✓':i+1)+'</b>'+t+'</li>').join('');
+  $('#dailyLabel').textContent=label;
+  $('#dailyTitle').textContent=title;
+  $('#dailyLead').textContent=lead;
+  $('#fingerLine').hidden=true;
+  $('#dailyFoot').textContent=(!daySaved||!saved?'本机暂时无法保存进度。':'')+foot;
+  $('#dailyExit').textContent='直接练识谱';
+  $('#dailyTitle').focus({preventScroll:true});
+}
+function showDay(on){
+  inDay=on;
+  $('#dailyCard').hidden=!on;
+  $('#app').classList.toggle('inDay',on);
+  if(!on)handRun=null;
+}
+function enterDay(){
+  pauseTrial();releaseMic();stopBeat();clearTimeout(timer);
+  showDay(true);readingDay=false;handRun=null;
+  const d=dayEntry(),step=dayStep();
+  studioLinks(step===2);
+  if(step===0){if(d.rest)restHand();else handCard();return}
+  if(step===1){
+    const target=phase()==='done'?actionLabel(nextTask()):wide()?course.width+' 音随机练':
+      precise()?spotTitle(focusSpot()):lesson().title;
+    dayFrame(1,'今日练习 · 第 2 步','看谱找键 · 一组就好','这组练「'+target+'」。先看谱号和音符的位置，自己找键。',
+      '按原进度练。用过提示、找错或反应慢的音，还会安排巩固。');
+    dayCue('看准再弹，先求准，再求快。');
+    dayActions(usePiano&&!picking()?'开始听琴 · 识谱':'继续识谱',()=>goReading(true));
+    $('#dailyExit').textContent='查看练习进度';
+    return;
+  }
+  if(step===2){
+    dayFrame(2,'今日练习 · 第 3 步','两小节，看前面一个音','先找到第一音，再看音往哪走。弹第一音时，眼睛已经在找第二音。',
+      '先弹新谱，拆开练一个难点，再换一条谱验证。演示不计成绩。');
+    dayCue('这次弹错也继续走，弹完整句再改。');
+    dayActions('打开视奏练习室',goStudio);return;
+  }
+  if(step===3){
+    const r=studioRound();
+    const previous=Object.keys(days).sort().reverse().find(date=>date<today()&&days[date]?.song);
+    const retry=days[previous]?.song==='review';
+    dayFrame(3,'今日练习 · 第 4 步',retry?'再试上次卡住的两小节':'回到你正在练的曲子',
+      (retry?'从那一小节直接起弹，不用从头背。':'从中间挑两小节，先看谱号和拍子。')+'数拍慢弹一遍，听听左手有没有断。',
+      '这一步自己听，麦克风已关闭。卡住就只练交界的两个音，再接回原句。');
+    dayCue(r?.to<6?'手上弹着，眼睛先看换键那一拍。':'换个起点，看着谱接下去。');
+    dayActions('能连上了',()=>finishDay('ok'),'这句还要练',()=>finishDay('review'));return;
+  }
+  const r=studioRound(),steady=d.hands.filter(h=>h.ok).length;
+  dayFrame(4,'今日练习 · 4 步走完了','今天先练到这里',
+    '手指练习 '+steady+' / 3 句达标。'+(r?.novelEnd?r.input+'换谱首遍找准 '+r.after+' / 7 个音，合拍 '+r.to+' / 6 处。':'这次是熟谱复测。'),
+    '连练约 20 分钟就休息 5 分钟。累了可以早些停。');
+  dayCue(d.song==='review'?'下次回到曲子时，先接今天卡住的两小节。':'明天换新谱，再看这次的难点能不能接上。');
+  dayActions('查看练习进度',()=>$('#openHistory').onclick());
+  $('#dailyExit').textContent='加练识谱';
+}
+function finishDay(result){dayEntry().song=result;writeDay();enterDay()}
+function goStudio(){
+  releaseMic();stopBeat();
+  window.location.href=studioLinks(true);
+}
+function goReading(asStep){
+  releaseMic();showDay(false);readingDay=asStep;
+  if(phase()==='done'&&guided)planNext();
+  followCourse();
+  if(asStep&&usePiano&&!picking())beginMic();
+}
+$('#dailyOpen').onclick=enterDay;
+$('#dailyExit').onclick=()=>{
+  if(handRun&&handRun.times.length===handRun.seq.length){restHand();return}
+  if(dayStep()===1||dayEntry().rest)$('#openHistory').onclick();
+  else goReading(false);
+};
+function dailyReadingDone(){
+  if(!readingDay||!guided)return;
+  dayEntry().reading=true;writeDay();
+  studioLinks(true);
+  $('#dailyOpen').textContent='返回今日练习';
+  $('#keepReading').hidden=false;
+  $('#again').textContent='下一步 · 视奏';
+}
+$('#keepReading').onclick=()=>goReading(false);
+
+// 三种动作各自升级。只数不同练习日，不靠反复刷一条指序过关。
+function handProgress(index,before=today()){
+  let level=0,wins=0,last;
+  for(const date of Object.keys(days).filter(d=>d<before).sort()){
+    const h=days[date]?.hands?.[index];
+    if(!h)continue;
+    last=h;
+    wins=h.ok&&h.level===level?Math.min(2,wins+1):0;
+    if(wins===2&&level<handPatterns.length-1){level++;wins=0}
+  }
+  return {level,wins,last};
+}
+function handCard(){
+  const d=dayEntry(),index=d.hands.length,left=index!==2,join=index===1;
+  const {level,wins,last}=handProgress(index);
+  const seq=d.short?[3,4,3]:handPatterns[level];
+  const aim=d.short?'这次缩成三个音，不升级。':
+    last?.level<level?'连续两天都稳了，今天多弹两个音。':
+    last?.feel==='work'?'上次还不稳，今天放慢一点。':
+    last?.errors?'上次有错音，先摆好手位再弹。':
+    last?.even<last?.total?'上次有几拍没接匀，跟着自己数的慢拍弹。':
+    wins===1?'上次已达标，今天再确认。':'轻松活动后再弹，不用刻意抬高。';
+  handRun={date:today(),index,level,seq,notes:seq.map(f=>left?8-f:6+f),times:[],errors:0};
+  dayFrame(0,'今日练习 · 手指 '+(index+1)+' / 3　·　第 '+(level+1)+' 级',handNames[index],
+    (left?'左手拇指放在中央 C，其余四指向左各放一个白键。':'右手拇指放在中央 C，其余四指向右各放一个白键。')+
+    (join?'下一音响起时，再松开前一个键。':'慢慢弹，每个音之间留一点空隙。'),
+    '大数字是指法，拇指为 1，小指为 5。'+aim+'不舒服就停。');
+  $('#fingerLine').hidden=false;
+  paintHand();
+  dayCue(join?'听声音能不能连上，手腕自然跟着走。':d.short?'小幅度轻轻弹，不要用力撑开手指。':'4、5 指轻松落键，旁边的手指不用翘起。');
+  dayActions('开始听琴',startHand,'手紧，先休息',restHand);
+}
+function paintHand(){
+  const r=handRun;
+  $('#fingerLine').innerHTML=r.seq.map((f,j)=>'<span class="'+(j<r.times.length?'played':j===r.times.length?'target':'')+'"><b>'+f+'</b>'+id(r.notes[j])+'</span>').join('');
+}
+function startHand(){
+  if(handRun.date!==today()){enterDay();return}
+  dayActions('连接麦克风…',()=>{},'暂停听琴',()=>cancelMic());
+  $('#dailyDo').disabled=true;dayCue('请允许麦克风，看到「请弹」后再开始。');
+  beginMic(handRun);
+}
+function handStopped(message,failed){
+  if(!inDay)return;
+  handCard();dayCue(message,failed);
+  dayActions('重新听琴',startHand,'改为自己听',()=>{
+    dayCue('按图慢弹一遍，自己听声音。自评不计入升级。');
+    dayActions('弹完了，感觉轻松',()=>saveHand('manual'),'手紧，先休息',restHand);
+  });
+}
+function handReady(s){
+  s.from=audio.currentTime;idleLimit(s);
+  dayCue('正在听琴，请弹蓝色的音。保持自己的慢拍。');
+  dayActions('暂停听琴',()=>cancelMic(),'手紧，先休息',restHand);
+}
+function hearHand(s,event){
+  const r=s.hand,j=r.times.length;
+  s.from=event.time+.19;idleLimit(s);
+  if(event.midi!==midiFor(r.notes[j])){
+    r.errors++;
+    dayCue('听到 '+midiName(event.midi)+'，请慢慢找到 '+id(r.notes[j])+'。',true);
+    return;
+  }
+  r.times.push(event.time);paintHand();
+  if(r.times.length<r.seq.length){dayCue('听到 '+id(r.notes[j])+'　·　请弹 '+id(r.notes[j+1]));return}
+  releaseMic();
+  const gaps=r.times.slice(1).map((t,k)=>t-r.times[k]);
+  const sorted=gaps.slice().sort((a,b)=>a-b),m=sorted.length/2;
+  const median=(sorted[m-1]+sorted[m])/2;
+  r.even=gaps.filter(dt=>Math.abs(dt-median)<=.25*median).length;
+  const text=r.errors?'改了 '+r.errors+' 个错音':'音都对了';
+  dayCue(text+'　·　间隔均匀 '+r.even+' / '+gaps.length+' 处',!!r.errors||r.even<gaps.length);
+  $('#dailyLead').textContent=r.index===1?'手腕放松吗？两个音之间有断开吗？':'4、5 指轻松吗？有没有靠整只手压下去？';
+  $('#dailyFoot').textContent='麦克风只核对音高和起音间隔。指法、放松和连断由你判断。';
+  dayActions(r.index===1?'轻松，能连上':'轻松，能分开',()=>saveHand('easy'),'还不稳',()=>saveHand('work'));
+  $('#dailyExit').textContent='手紧，先休息';
+}
+function saveHand(feel){
+  const r=handRun;
+  if(!r||r.date!==today()||dayEntry().hands.length!==r.index){enterDay();return}
+  const d=dayEntry(),ok=feel==='easy'&&!d.short&&!r.errors&&r.even===r.seq.length-1;
+  d.hands.push({level:r.level,ok,feel,even:r.even,total:r.seq.length-1,errors:r.errors});
+  delete d.short;delete d.rest;writeDay();enterDay();
+}
+function restHand(){
+  releaseMic();handRun=null;
+  const d=dayEntry();d.rest=true;writeDay();
+  dayFrame(0,'今日练习 · 暂停','先把手从琴键上拿开','让手臂和手指自然放松。还有紧张感就先收琴，有疼痛不要继续弹。','这一句不计分。恢复轻松后只练三个音。');
+  dayCue('今天已经完成的部分会保留。');
+  dayActions('已经放松，试三个音',()=>{delete d.rest;d.short=true;writeDay();enterDay()});
+  $('#dailyExit').textContent='查看练习进度';
+}
+function dailyBook(){
+  const d=dayEntry(),round=studioRound();
+  const handRows=handNames.map((name,i)=>{
+    const h=d.hands[i],p=handProgress(i);
+    const outcome=!h?(p.wins===1?'上次已稳，今天再确认':'待练'):h.feel==='manual'?'已自评，未测音':h.ok?'均匀、轻松':h.feel==='work'?'下次慢练':h.errors?'改过错音':h.total===2?'缩短练习':'再稳住拍子';
+    return '<p>'+name+' · 第 '+(p.level+1)+' 级　'+outcome+'</p>';
+  }).join('');
+  const recent=Object.keys(days).filter(date=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&days[date]?.hands?.length).sort().reverse().slice(0,7);
+  const log=recent.map(date=>{
+    const item=days[date];
+    return '<p>'+date.slice(5)+'　手指 '+item.hands.filter(h=>h.ok).length+' / '+item.hands.length+' 句达标'+
+      (item.song==='ok'?'　曲子已接上':item.song==='review'?'　曲子需回练':'')+'</p>';
+  }).join('');
+  $('#dailyBook').innerHTML='<h3>今日练习 · '+dayStep()+' / 4 步</h3>'+handRows+
+    '<p>识谱'+(d.reading?'已练一组':'待练')+'　·　视奏'+(round?(round.novelEnd?'（'+round.input+'）换谱首遍 '+Number(round.after)+'/7，合拍 '+Number(round.to)+'/6':'已做熟谱复测'):'待练')+'</p>'+
+    '<details><summary>手指升级规则和最近 7 次记录</summary><p>三项分开练。无错音，每次起音间隔与本句中间值相差不超过四分之一，且自评轻松、连断到位，算一天达标。连续两个练习日达标，下一次从 5 音加到 7 音，再到 9 音。缩短、自评或改错不升级。这里只看均匀，不比快。</p>'+log+'</details>';
+}
+
+const requestedDay=new URLSearchParams(window.location?.search).get('daily')==='1';
+const touchDevice=window.matchMedia?.('(pointer: coarse)').matches;
+if(touchDevice&&!window.location?.hash){
+  try{if(!localStorage.getItem('piano.input.v1'))usePiano=true}catch{}
+}
 followCourse();
+if(requestedDay||touchDevice&&usePiano)enterDay();
 })();
 </script>
 </body>
