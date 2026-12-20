@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="视奏练习室">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <title>视奏练习室 · 钢琴识谱</title>
+<script defer src="./sync.js"></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='2' y='2' width='44' height='44' rx='12' fill='%232f58db'/%3E%3Cpath d='M11 13v22h6V13h6v22h5V13h6v22' stroke='white' stroke-width='4' fill='none'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:'Noto Music';font-weight:400;font-style:normal;src:url(data:font/woff2;base64,d09GMgABAAAAAARUAA0AAAAAB0wAAAQCAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGx4cOgZgAHgRCAqEUIQUCwoAATYCJAMQBCAFhCwHIBshBsjE4PGsnxcs0h6dlZImCyELOXsAXRz4ITQ+cT91AbQbYKTYlH7k3hqjudIiyaM8k6JwRgOHLcOrC9q7UAICgMNAbgGJS0jLhR0YMG5Nc9kaMYgGi693rhk7rBV8w7C6FvCtVSPawbeNHF4DvmVFr8UMJZMlYAFqHlVIWVP9cUg5ZBIDI0pTqJyGwnclKkoiuQJe09g26zCAbSOLiEgC1Ze6B+znYQck0pytMBadeRBeSYODfjCb36BUOxtvqwjI08GmAAXy1JGqlzNeBsw44FcS4zVN+zi7YQRE09BlrTQZUnvJAysp43hQ4Vdphkntausg2dlVdGL0OZ1Y/fhtZjLVMmSz5bJuft5BE6YYjWl5q3fr5pv4tNy1eWs3ri34jJtnNpOpz3Xzn2LKE447qJtvIVO3mbf1PsHNyy9OsVgKdlss+JVD3LwLRiOmbB1rIVPNZs55x4UjmHLUZWWvlcjT89Szdp7ngfnV60wm3fzTbgWWgssWfHTeCecTVzBlpW5+n9WrdfMvwmDewMxsLuUeMBqNuX/unbJn3r6p+03+f1l2d/299Y7+tf7osd3B2K0hQNRnH7vtkfB9974euSk9aoITXRYkjRccd3+U2PCKuCA1Nj1jXMbAqD4TyrL7dZMNGdlevn6Kq0+cj0GRPNM8nXu5c6uC4tOLErqN6aFs799PyM+SFKlke0Vx1sYx0wtyW3yjxJxBuY7ORQP63ndM6lEk8te5Hn2qPKZ5eSUkewif7vzj1pB+K8T7N7+woZcVXnVMcPdyVH6cPHDV8LLWE0XRserIuJSes+sgjdvZkhhvTR7jOTMm1Kk41lfs3pB4+Fkf+z9tuU+rrtq6/ufifNxDig+XQqNLOnzj00ZHJwxLrvDLPxCnNGVvrhgVsuC6JlgFq6D5vNYEq2AVrjt9O45RxIal0zZUdAn73a4L/RWKvAu59y118otfArz/n/1/KNtm0wbARqF7sLc8e+r/s///gm3D5cZphipEOWEA6jZkug9kkFwG7+GAyFtaRjEvwGOH+tDC3Er/GiKoGoKepL+GQmei19AIglHDwBlHvCwK3xKFNTZwRIDYmTsMNGIERqADwxECESJXWoNhaEIHRqgKAcPFVny9imFogAgFCUhDBlSMgIp0jKw1rIEPslG3eiRaUYVhyEcdhpVfo6IdPGQIMMAAP4SiPu8egf8GUhlFE9jLYwRQ5ig0YTiq+njdMaoOku3wAG3neXN8BcxkE6FAQSJCya2SqgmSGQsVHRi7O2jYN2pVvxogQwaPXDSiDnyv0kwMg4pm1NFUu8xojMQINO4khq+s6t6LDRRVe2kkqiGgBiraIKJ9NG7XEsMhoo0gePyJJNNJ2wAZBgAAAA==) format('woff2')}
@@ -965,10 +966,12 @@ function saveRound(){
   const ease=post.steady<=2&&before.steady<=2;
   const next=Math.min(76,Math.max(40,bpm+(raise?4:ease?-4:0)));
   const target=!transferable.ok?focus:post.all?focus:post.focus;
-  const entry={date:day(),bpm,next,clear,due,retained,repeated,xs,ys,novel,novelEnd,focus:summaryFocus(target),
+  const entry={id:window.crypto?.randomUUID?.()||Date.now()+'-'+Math.random(),at:Date.now(),
+    date:day(),bpm,next,clear,due,retained,repeated,xs,ys,novel,novelEnd,focus:summaryFocus(target),
     aim:summaryFocus(focus),before:before.notes,after:post.notes,from:before.steady,to:post.steady,transfer:transferable.ok,
     seconds:Math.round(lesson.ms/1000)};
   lesson.record=entry;list.unshift(entry);list.splice(80);store();
+  if(memory)window.PianoSync?.edited();
 }
 function result(){
   framePage('result',3);
@@ -1016,7 +1019,7 @@ function history(){
       box.append(item);
     }
   }
-  box.innerHTML+='<p>统计今天最近 5 分钟内的完整组，只累计弹奏时长。提示和纠错不算首次找对。相邻两音的间隔偏差在 0.27 拍以内算合拍，屏幕两拍音另需按住至少 1.65 拍。这些是试练目标。真琴只测起音。</p><p>两种方式各自保存最近 80 组。记录仅在此浏览器内，和原版进度分开。</p>';
+  box.innerHTML+='<p>统计今天最近 5 分钟内的完整组，只累计弹奏时长。提示和纠错不算首次找对。相邻两音的间隔偏差在 0.27 拍以内算合拍，屏幕两拍音另需按住至少 1.65 拍。这些是试练目标。真琴只测起音。</p><p>两种方式各自保存最近 80 组。点首页的「同步」，可同时同步视奏和识谱记录。</p>';
   $('dialog').showModal()
 }
 $('#history').onclick=history;$('#dismiss').onclick=()=>$('dialog').close();
@@ -1046,6 +1049,14 @@ window.addEventListener('resize',()=>{
   else if(view==='diagnosis')el.outerHTML=score(lesson.xs,{focus:lesson.focus.j});
   else if(view==='result')el.outerHTML=score(lesson.ys,{focus:assessed().j});
 });
+window.pianoSyncAdapter={
+  busy(){return view!=='home'&&view!=='result'},
+  apply(changed){
+    if(!changed.studio)return;
+    const incoming=JSON.parse(localStorage.getItem(storage));
+    if(incoming){db=incoming;if(view==='home')home()}
+  }
+};
 home();
 })();
 

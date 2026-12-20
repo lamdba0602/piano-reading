@@ -9,6 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232d2b29'/%3E%3Cpath fill='white' d='M4 8h7v20H4zm9 0h6v20h-6z'/%3E%3Cpath fill='%23ff8347' d='M21 8h7v20h-7z'/%3E%3Cpath fill='%232d2b29' d='M10 6h4v13h-4zm8 0h4v13h-4z'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <title>钢琴识谱练习</title>
+<script defer src="./sync.js"></script>
 <style>
 /* 沿用《钢琴音名对照卡》内嵌的 Noto Music 谱号子集。 */
 @font-face{font-family:'Noto Music';font-weight:400;font-style:normal;src:url(data:font/woff2;base64,d09GMgABAAAAAARUAA0AAAAAB0wAAAQCAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGx4cOgZgAHgRCAqEUIQUCwoAATYCJAMQBCAFhCwHIBshBsjE4PGsnxcs0h6dlZImCyELOXsAXRz4ITQ+cT91AbQbYKTYlH7k3hqjudIiyaM8k6JwRgOHLcOrC9q7UAICgMNAbgGJS0jLhR0YMG5Nc9kaMYgGi693rhk7rBV8w7C6FvCtVSPawbeNHF4DvmVFr8UMJZMlYAFqHlVIWVP9cUg5ZBIDI0pTqJyGwnclKkoiuQJe09g26zCAbSOLiEgC1Ze6B+znYQck0pytMBadeRBeSYODfjCb36BUOxtvqwjI08GmAAXy1JGqlzNeBsw44FcS4zVN+zi7YQRE09BlrTQZUnvJAysp43hQ4Vdphkntausg2dlVdGL0OZ1Y/fhtZjLVMmSz5bJuft5BE6YYjWl5q3fr5pv4tNy1eWs3ri34jJtnNpOpz3Xzn2LKE447qJtvIVO3mbf1PsHNyy9OsVgKdlss+JVD3LwLRiOmbB1rIVPNZs55x4UjmHLUZWWvlcjT89Szdp7ngfnV60wm3fzTbgWWgssWfHTeCecTVzBlpW5+n9WrdfMvwmDewMxsLuUeMBqNuX/unbJn3r6p+03+f1l2d/299Y7+tf7osd3B2K0hQNRnH7vtkfB9974euSk9aoITXRYkjRccd3+U2PCKuCA1Nj1jXMbAqD4TyrL7dZMNGdlevn6Kq0+cj0GRPNM8nXu5c6uC4tOLErqN6aFs799PyM+SFKlke0Vx1sYx0wtyW3yjxJxBuY7ORQP63ndM6lEk8te5Hn2qPKZ5eSUkewif7vzj1pB+K8T7N7+woZcVXnVMcPdyVH6cPHDV8LLWE0XRserIuJSes+sgjdvZkhhvTR7jOTMm1Kk41lfs3pB4+Fkf+z9tuU+rrtq6/ufifNxDig+XQqNLOnzj00ZHJwxLrvDLPxCnNGVvrhgVsuC6JlgFq6D5vNYEq2AVrjt9O45RxIal0zZUdAn73a4L/RWKvAu59y118otfArz/n/1/KNtm0wbARqF7sLc8e+r/s///gm3D5cZphipEOWEA6jZkug9kkFwG7+GAyFtaRjEvwGOH+tDC3Er/GiKoGoKepL+GQmei19AIglHDwBlHvCwK3xKFNTZwRIDYmTsMNGIERqADwxECESJXWoNhaEIHRqgKAcPFVny9imFogAgFCUhDBlSMgIp0jKw1rIEPslG3eiRaUYVhyEcdhpVfo6IdPGQIMMAAP4SiPu8egf8GUhlFE9jLYwRQ5ig0YTiq+njdMaoOku3wAG3neXN8BcxkE6FAQSJCya2SqgmSGQsVHRi7O2jYN2pVvxogQwaPXDSiDnyv0kwMg4pm1NFUu8xojMQINO4khq+s6t6LDRRVe2kkqiGgBiraIKJ9NG7XEsMhoo0gePyJJNNJ2wAZBgAAAA==) format('woff2')}
@@ -1600,6 +1601,7 @@ function landmark(i,high){
   return `从 ${ref===7?'中央 C':id(ref)} 向${i>ref?'右':'左'}数 ${Math.abs(i-ref)} 个白键`;
 }
 $('#hint').onclick=()=>{
+  if(guided)window.PianoSync?.edited();
   const q=current(),i=q.notes[0];
   stopTrial();assisted=true;state('hint');
   if(guided){remember();setupCourseQuestion(q);return}
@@ -1614,6 +1616,7 @@ function dayStats(key,day=today()){
 // 一题只计首次尝试。提示、跟随答案纠错、隔几题再独立作答分别处理。
 function record(right,reason='pitch'){
   if(results.length>cursor)return;
+  window.PianoSync?.edited();
   const day=today(),q=current();
   if(guided&&q.model){if(precise())logFor(q).seen=true;results.push('model');remember();progress();return}
   if(lastDay!==day){lastDay=day;streak=0}
@@ -1743,6 +1746,7 @@ function choose(nextKind){
 $('#advance').onclick=()=>choose(kind==='listen'?'mic':solo()?'phrase':'real');
 $('#again').onclick=()=>{
   if(!guided){start();return}
+  window.PianoSync?.edited();
   planNext();followCourse();
 };
 $('#review').onclick=()=>start(mistakes());
@@ -1951,7 +1955,7 @@ guideItems.forEach(g=>{
 $('#openGuide').onclick=()=>{
   $('#tools').close();
   if(['ask','hint','repeat','listening'].includes(phase())){
-    assisted=true;remember();
+    assisted=true;remember();if(guided)window.PianoSync?.edited();
     $('#tip').textContent='本题会标记为看过提示。先看谱号，再看符头在线上还是间里。中央 C、低音 F3 和高音 G4 可以帮你定位。';
   }else $('#tip').textContent='先看谱号，再看符头在线上还是间里。中央 C、低音 F3 和高音 G4 可以帮你定位。';
   openDialog($('#guide'));
@@ -1979,7 +1983,7 @@ $('#openHistory').onclick=()=>{
     }
     return `<div><b>${kindNames[k]}</b><small>${detail}</small></div>`;
   }).join('');
-  $('#historyText').textContent='每日统计只计找键和短句的首次尝试。示范不计分，选谱位单独列在上方。看过提示的题需要重新独立认对。'+(saved?'记录存在当前浏览器。':'当前浏览器暂时无法保存记录。');
+  $('#historyText').textContent='每日统计只计找键和短句的首次尝试。示范不计分，选谱位单独列在上方。看过提示的题需要重新独立认对。'+(saved?'记录保存在本机，可在「同步」里连接其他设备。':'当前浏览器暂时无法保存记录。');
   if(stats.legacy)$('#historyText').textContent+=' 今天的旧版成绩沿用原计分。';
   const review=now?.list||[];
   $('#dailyReview').hidden=!review.length;
@@ -2564,6 +2568,7 @@ function loadCourse(){
 }
 function remember(position=cursor){
   if(!guided||!course||!deck.length)return;
+  if(position>cursor)window.PianoSync?.edited();
   course.deck=deck;course.results=results;course.cursor=position;
   course.assisted=position===cursor&&assisted;
   course.date=today();
@@ -2938,7 +2943,7 @@ function courseSummary(){
 
     }else{
       heading=spotTitle(q)+(stable(q)?' 已稳':' · '+course.width+' 音通过');
-      const wait=r.due===afterDays(today(),1)?'明天复查':r.due.slice(5).replace('-',' 月 ')+' 日复查';
+      const wait=!r.due?'需要再巩固':r.due===afterDays(today(),1)?'明天复查':r.due.slice(5).replace('-',' 月 ')+' 日复查';
       detail='换键 '+score.quick+' 次都在 '+goal+'内找对。'+wait+'。';
       if(plan.task==='fix')detail+=' 先把刚才没认准的旧音练回来。';
       else if(plan.task==='speed')detail+=' 接着练刚才找得慢的 '+spotTitle(plan.target)+'。';
@@ -3042,6 +3047,7 @@ function renderPick(){
 }
 function answerPick(i){
   if(!picking()||!['ask','hint','retry'].includes(phase()))return;
+  window.PianoSync?.edited();
   const q=current(),correct=i===q.notes[0],retry=phase()==='retry';
   if(!retry){
     const result=!correct?'miss':assisted?'assisted':'hit';
@@ -3223,6 +3229,24 @@ document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&guided&&course.date!==today()&&!$('dialog[open]')&&
      (phase()==='done'||cursor===0&&!results.length&&!assisted))followCourse();
 });
+window.pianoSyncAdapter={
+  pause(){pauseTrial();cancelMic();clearTimeout(timer);stopBeat()},
+  resume(){scheduleNext();startTrial()},
+  busy(){return !!(mic||beatMode||(!solo()&&entries.length&&phase()==='ask'))},
+  apply(changed){
+    if(changed.stats){
+      const newer=JSON.parse(localStorage.getItem(storeKey));
+      if(newer?.days){
+        data=newer;data.due??={};
+        for(const key of ['solo','listen','phrase','real','mic'])data.due[key]??=[];
+      }
+    }
+    if(changed.course){
+      course=loadCourse();
+      if(guided){stopTrial();followCourse(usePiano)}
+    }
+  }
+};
 followCourse();
 })();
 </script>
