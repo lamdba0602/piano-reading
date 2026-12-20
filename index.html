@@ -932,6 +932,14 @@ header nav{gap:18px;margin-left:auto}
 #app.wide #stars{font-size:15px;font-weight:bold;font-variant-numeric:tabular-nums;color:#13754e;background:#ebf7ed;border-radius:9px;padding:4px 10px}
 #app.wide #roundLabel{display:none}
 @media(max-width:400px){#app.wide #stars{font-size:12px;padding:4px 6px}}
+.studioLink{color:#2b51bb;text-decoration:none;font-weight:600;gap:7px;min-height:44px;white-space:nowrap;font-size:15px}
+.studioLink:hover{color:#143893}
+.studioLink:focus-visible{outline:3px solid #f38b47;outline-offset:3px}
+#tools .studioLink{margin-top:12px;padding:10px 14px;border-radius:13px;background:#eef2ff}
+#tools .studioLink small{font-size:13px;font-weight:500;color:#4e5b7b;margin-left:auto}
+@media(max-width:900px){header .studioLink{font-size:14px;gap:4px}}
+@media(max-width:770px){#app:not(.guided) header .studioLink{display:none}}
+@media(max-width:540px){header .studioLink{display:none}}
 </style>
 </head>
 <body>
@@ -939,6 +947,7 @@ header nav{gap:18px;margin-left:auto}
  <defs>
   <symbol id="microphone" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8"/></symbol>
   <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8.5 3 2 4.5V20q6.5-1.5 10 1 3.5-2.5 10-1V4.5Q15.5 3 12 6V21"/></symbol>
+  <symbol id="duet" viewBox="0 0 24 24"><path d="M9 17.5V5l11-2v12.5M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></symbol>
   <symbol id="chart" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><path d="M7.5 16.5v-5M12 16.5v-9M16.5 16.5v-7"/></symbol>
   <symbol id="speaker" viewBox="0 0 24 24"><path d="m3 9 4 0 5-4.4v14.8L7 15H3z"/></symbol>
   <symbol id="bulb" viewBox="0 0 24 24"><path fill="#ffcf55" d="M9 17c-.3-3-4-4.2-4-8a7 7 0 0 1 14 0c0 3.8-3.7 5-4 8z"/><path d="M10 20.5h4M12 17v-6m-2-1 2 2 2-2"/></symbol>
@@ -963,6 +972,7 @@ header nav{gap:18px;margin-left:auto}
   <span id="freeName" hidden></span>
   <button id="backToPath" class="row" hidden>回到跟练</button>
   <nav class="row" aria-label="练习工具">
+   <a class="row studioLink" href="./studio.html#mic"><svg class="icon" aria-hidden="true"><use href="#duet"/></svg>视奏练习室</a>
    <button class="row nav-item" id="openHistory" aria-label="逐音进度与练习记录" title="逐音进度与练习记录"><svg class="icon"><use href="#chart"/></svg><span>逐音进度</span></button>
    <button class="round" id="sound" aria-label="琴键声音" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24"><use href="#speaker"/><path class="on" d="M16 8q4 4 0 8m3-11q6.5 7 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg></button>
    <button id="more" class="row" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>更多</button>
@@ -1096,6 +1106,7 @@ header nav{gap:18px;margin-left:auto}
  </details>
  <button id="resumeGuided" class="primary" hidden>回到跟练</button>
  <button id="switchDevice" class="secondary">用真钢琴跟练</button>
+ <a class="row studioLink" href="./studio.html#mic"><svg class="icon" aria-hidden="true"><use href="#duet"/></svg>视奏练习室<small>弹两小节，拆练难点</small><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
  <h3>自由练习</h3>
   <div class="row" id="lessons" role="group" aria-label="选择练法">
    <button data-kind="solo">单音找键</button>
@@ -2455,8 +2466,19 @@ $('#micGo').onclick=beginMic;
 $('#micNext').onclick=()=>{if(cursor<results.length){cursor++;showQuestion()}};
 $('#micSingle').onclick=()=>{if(!solo())choose('listen')};
 $('#micBar').onclick=()=>{if(solo())choose('mic')};
-window.addEventListener('pagehide',()=>{pauseTrial();cancelMic()});
-window.addEventListener('pageshow',startTrial);
+// 在练习室与识谱页间来回跳转时，浏览器可能恢复较早的页面快照。
+// 如果后一个识谱页已保存新进度，先重新读档，防止旧题覆盖新成绩。
+let leavingCourse;
+window.addEventListener('pagehide',()=>{
+  pauseTrial();cancelMic();
+  try{leavingCourse=localStorage.getItem(routeKey)}catch{}
+});
+window.addEventListener('pageshow',event=>{
+  if(event.persisted&&leavingCourse!==undefined){
+    try{if(localStorage.getItem(routeKey)!==leavingCourse)return window.location.reload()}catch{}
+  }
+  startTrial();
+});
 window.addEventListener('hashchange',()=>{
   pauseTrial();followCourse(location.hash==='#mic');
 });
@@ -3152,6 +3174,10 @@ function setupCourseQuestion(q,initial=false){
   if(results.length>cursor&&results[cursor]==='miss'&&solo())state('retry');
 }
 function setPracticeUI(){
+  const studio=window.location?.protocol==='file:'&&!window.location.pathname.endsWith('/index.html')?'./视奏练习室.html':'./studio.html';
+  document.querySelectorAll('.studioLink').forEach(link=>{
+    link.href=studio+((guided?usePiano:byEar())?'#mic':'#screen');
+  });
   $('#app').classList.toggle('guided',guided);
   $('#pathStatus').hidden=!guided;
   $('#backToPath').hidden=guided;
