@@ -1063,6 +1063,58 @@ header nav{gap:18px;margin-left:auto}
  #dailyCue,#dailyActions,#dailyFoot,#fingerLine{margin-top:12px}
  #dailyExit{margin-bottom:4px}
 }
+/* trend-style */
+/* 练习进度：两页共用，iPad 横竖屏均保留四个独立刻度。 */
+:is(dialog#history,dialog#studioProgress){--inset:22px;width:min(788px,95%);padding:0 var(--inset) 24px;max-height:92svh;overscroll-behavior:contain;overflow:auto}
+:is(dialog#history,dialog#studioProgress)>:is(.dialog-head,.bar){position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;min-height:66px;margin:0 calc(-1 * var(--inset)) 0;padding:8px var(--inset);background:var(--paper);border-bottom:1px solid #ebe9e2}
+:is(dialog#history,dialog#studioProgress) h2{font-size:22px;font-weight:670;letter-spacing:.015em}
+#history .dialog-head .close,#studioProgress #dismiss{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:#f2f1ed;color:#343744}
+#trends{--muted:#616777;color:#202636;text-align:left;font-variant-numeric:tabular-nums;line-height:1.45;margin-bottom:15px}
+#trends .period{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0}
+#trends .dates{font-size:14px;color:var(--muted)}
+#trends .dates b{font-size:15px;color:#303649;margin-right:8px}
+#trends .switch{display:flex;align-items:center;border-radius:15px;padding:3px;background:#efeee9;flex:none}
+#trends .switch button{border:0;box-shadow:none;background:none;min-width:84px;font-size:15px;line-height:1.2;font-weight:590;color:#5b6070;padding:6px 11px;border-radius:12px;min-height:42px}
+#trends .switch button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #2b34441e;color:#284fc4;font-weight:670}
+.trendGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.trendBox{border-radius:18px;padding:13px 15px 10px;background:#fff;border:1px solid #e4e5e7;min-width:0}
+.trendName,.trendValue,.trendStat{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.trendName{justify-content:space-between;gap:3px 6px;align-items:center}
+.trendName b{font-weight:650;font-size:16px;display:flex;align-items:center;gap:7px}
+.trendName b::before{content:"";width:9px;height:9px;background:var(--trace);border-radius:4px}
+.trendChange{font-size:13px;font-weight:600;color:#595f6c;padding:3px 7px;border-radius:8px;background:#f4f4f3}
+.trendChange.up{background:#e7f7ef;color:#116646}
+.trendChange.down{background:#fff0e4;color:#a04317}
+.trendValue{font:650 23px/1.35 system-ui;color:#202636;margin:5px 0 1px;gap:8px}
+.trendValue small{color:var(--muted);font-size:15px;font-weight:500}
+.trendValue em{font:500 12px/1.35 system-ui;color:var(--muted);margin-left:auto;align-self:center}
+.trendStat{display:block;min-height:20px;font-size:13px;color:#51596d;line-height:1.5}
+.trendPlot{touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:crosshair;position:relative;border-radius:5px}
+.trendPlot svg{display:block;width:100%;height:auto;max-height:119px;overflow:visible}
+.trendPlot text{font:12px system-ui;fill:#636c7b;stroke:none}
+.trendPlot:focus-visible{outline:2px solid var(--trace);outline-offset:3px}
+.trendEmpty{font-size:14px;color:#616777;line-height:1.65;max-width:24em;padding:14px 0 8px}
+#trends .trendPlan{background:#eff4ff;border-radius:15px;padding:12px 15px;margin-top:13px;font-size:14px;line-height:1.55}
+#trends .trendPlan strong{color:#2048a6;font-size:15px}
+#trends .trendPlan div+div{margin-top:3px}
+#trends .trendPlan span{color:#28499d;font-weight:600;padding-right:9px}
+#trends details{color:var(--muted);font-size:14px;margin:10px 2px 0}
+#trends details summary{cursor:pointer;color:#3455af;padding:7px 0;font-weight:550}
+#trends details p{font-size:14px;color:inherit;line-height:1.6;margin:6px 0 0}
+#trends .method{font-size:13px;color:var(--muted);margin:9px 2px 0}
+@media(max-width:760px){
+ :is(dialog#history,dialog#studioProgress){--inset:14px}
+ .trendBox{padding:12px 10px 9px}.trendName b{font-size:15px}.trendChange{font-size:12px}.trendGrid{gap:9px}
+}
+@media(max-width:630px){
+ .trendGrid{grid-template-columns:minmax(0,1fr)}
+ #trends .dates b{display:block}#trends .dates{font-size:13px}
+ #trends .switch button{min-width:70px;font-size:14px;padding-inline:8px}
+ :is(dialog#history,dialog#studioProgress)>:is(.dialog-head,.bar){min-height:57px;padding-block:5px}
+ #trends .period{margin:10px 0}.trendName b{font-size:16px}.trendChange{font-size:13px}
+ .trendPlot{max-width:355px;margin:auto}
+}
+/* trend-style-end */
 </style>
 </head>
 <body>
@@ -1273,6 +1325,7 @@ header nav{gap:18px;margin-left:auto}
 </dialog>
 <dialog id="history" aria-labelledby="historyTitle">
  <div class="row dialog-head"><h2 id="historyTitle">练习进度</h2><button class="close" aria-label="关闭"><svg class="icon"><use href="#x"/></svg></button></div>
+ <div id="trends"></div>
  <div id="dailyBook"></div>
  <h3 id="bookTitle">逐音进度 <span id="stableTotal"></span></h3>
  <div id="collection"></div>
@@ -1766,6 +1819,7 @@ function record(right,reason='pitch'){
   const outcome=!right?'miss':assisted?'assisted':'hit';
   results.push(outcome);
   recordSpot(q,outcome);
+  if(solo())logReading(stats,q,outcome);
   stats.total++;part.total++;
   if(q.due||q.spaced){part.retest++;if(outcome==='hit')part.passed++}
   if(solo()&&q.notes[0]===7)data.lastC4=q.high;
@@ -2203,6 +2257,8 @@ $('#openGuide').onclick=()=>{
 const accuracy=s=>s.total?Math.round(s.right/s.total*100)+'%':'—';
 $('#openHistory').onclick=()=>{
   renderBook();dailyBook();
+  const input=(guided?usePiano:byEar())?'piano':'screen',studio=practiceData('piano-studio-01');
+  drawPracticeTrends($('#trends'),today(),input,data,studio,[['识谱',readingAdvice()],['视奏',sightForDay(studio,input).advice]]);
   const day=today(),stats=data.days[day]||emptyDay();
   const parts=stats.parts||{};
   const now=parts[kind];
@@ -2229,7 +2285,7 @@ $('#openHistory').onclick=()=>{
   $('#dailyReview').hidden=!review.length;
   $('#dailyReview').textContent=`再练「${kindNames[kind]}」难点（${review.length}）`;
   $('#dailyReview').onclick=()=>{$('#history').close();start(review)};
-  openDialog($('#history'));
+  openDialog($('#history'));$('#history').scrollTop=0;
 };
 // 单声部钢琴。接收连续单声道 PCM，返回确认的起音，时间与输入的块末时间同源。
 class PianoDetector {
@@ -2853,6 +2909,21 @@ function recordSpot(q,outcome){
     else if(!r.fix){r.slowLimit=q.limitMs;r.slowMs=q.ms}
   }
 }
+// 与原有单音准确率共用首次作答。原来的 5 个用时没有日期，不倒填进曲线。
+function logReading(stats,q,outcome){
+  if(q.model||q.pick)return;
+  const input=byEar()?'piano':'screen';
+  const day=(stats.readingTrend??={})[input]??={times:[],spots:{}};
+  const r=(day.spots??={})[signature(q)]??={total:0,right:0,times:[]};
+  r.total++;
+  if(outcome==='hit')r.right++;
+  if(precise()&&course.reinforce)day.reinforced=course.focus;
+  if(!precise()||outcome!=='hit'||q.warmup||!Number.isFinite(q.ms)||q.ms<100)return;
+  day.times.push(q.ms);
+  if(day.times.length>500)day.times.shift();
+  r.times.push(q.ms);
+  if(r.times.length>50)r.times.shift();
+}
 function goalCount(){return ['check','extra','expand'].includes(course.task)?2:3}
 function spotScore(){
   let hits=0,quick=0,selected=false,misses=0,slowest=0,otherMiss=false;
@@ -2920,9 +2991,62 @@ function settle(){
   // 当天加练可以扩大辨认范围，不能代替隔天的独立复查。
   if(!r.checkedFour&&(course.width===4||canGrow(target)))r.due=afterDays(today(),1);
   r.fix=false;delete r.slowLimit;delete r.slowMs;r.practiced=today();
-  if(course.task==='extra')course.turn++;
+  if(course.task==='extra'&&!course.reinforce)course.turn++;
   // 每学会一个键，最多接一小组旧音混练。混练本身不会再触发另一组。
   if(first)course.offerMix=true;
+}
+// 优先和前一周比较。练习较少时，用最近 30 天中更早的记录补足参照。
+function readingPriorities(){
+  const input=usePiano?'piano':'screen',kind=usePiano?'listen':'solo';
+  const end=today();
+  const days=Array.from({length:30},(_,i)=>data.days[afterDays(end,-i)]);
+  const week=days.slice(0,7);
+  const summary=(rows,key)=>{
+    const samples=[];
+    let total=0,right=0,missDays=0;
+    for(const d of rows){
+      const r=d?.readingTrend?.[input]?.spots?.[key];
+      if(r){
+        total+=r.total;right+=r.right;
+        if(r.total>r.right)missDays++;
+        samples.push(...(r.times||[]));
+      }else if(!(d?.legacy&&kind==='solo')&&d?.parts?.[kind]?.list?.some(q=>signature(q)===key)){
+        // 旧版只保留该日出错的谱位，不猜测次数和答题速度。
+        missDays++;
+      }
+    }
+    samples.sort((a,b)=>a-b);
+    const n=samples.length;
+    return {total,right,missDays,ms:n>=3?(samples[(n-1)>>1]+samples[n>>1])/2:null};
+  };
+  const ranked=[];
+  for(const target of spots.filter(readyPeer)){
+    const key=signature(target),now=summary(week,key),prev=summary(days.slice(7,14),key);
+    const older=prev.ms==null||prev.total<5?summary(days.slice(7),key):prev;
+    const reference=prev.ms??older.ms;
+    const base=prev.total>=5?prev:older;
+    const {total,right,missDays,ms}=now;
+    // 用整数比较，刚好降低十个百分点时也会触发。
+    const drop=total>=5&&base.total>=5&&10*(base.right*total-right*base.total)>=total*base.total;
+    const slower=ms!=null&&reference!=null&&ms-reference>=150&&ms>=reference*1.2;
+    let reason,rank;
+    if(total>=5&&total-right>=2&&(right/total<.9||drop)){
+      reason='近 7 天独立答对 '+right+'/'+total+' 次';
+      rank=2+(total-right)/total;
+    }else if(missDays>=2&&total<5){
+      reason='近 7 天有 '+missDays+' 天出错或用过提示';rank=2;
+    }else if(ms!=null&&(ms>fluentMs||slower)){
+      reason=slower?(prev.ms==null?'比近 30 天里较早的记录慢了 ':'比前 7 天慢了 ')+seconds(ms-reference):'近 7 天用时中位数 '+seconds(ms);
+      rank=Math.min(1.9,ms/fluentMs);
+    }else continue;
+    ranked.push({key,target,rank,reason});
+  }
+  ranked.sort((a,b)=>b.rank-a.rank);
+  // 真琴和屏幕分别统计。每三天至多安排一次专项，同一谱位七天内不重复占用日课。
+  const reviews=week.map(d=>d?.readingTrend?.[input]?.reinforced);
+  const extra=!week[0]?.readingTrend?.[input]&&!reviews.slice(0,3).some(Boolean)
+    ?ranked.find(row=>!reviews.includes(row.key)):null;
+  return {ranked,extra};
 }
 function nextTask(){
   // 漏掉的旧音先单独修复，然后安排到期复查，最后才引入一个新音。
@@ -2933,9 +3057,13 @@ function nextTask(){
   if(slow)return {task:'speed',target:slow};
   const pending=spots.find(q=>known(q).compareAgain);
   if(pending)return {task:scheduled(pending)?'check':'verify',target:pending};
-  const due=spots.filter(scheduled).sort((a,b)=>known(a).due.localeCompare(known(b).due))[0];
-  if(due)return {task:'check',target:due};
+  const {ranked,extra}=readingPriorities();
+  const priority=q=>ranked.find(row=>row.target===q);
+  const due=spots.filter(scheduled).sort((a,b)=>known(a).due.localeCompare(known(b).due)||
+    (priority(b)?.rank||0)-(priority(a)?.rank||0))[0];
+  if(due)return {task:'check',target:due,reason:priority(due)?.reason};
   const advance=rangePlan();
+  if(extra&&!course.run?.retry)return {task:'extra',target:extra.target,reason:extra.reason,reinforce:true};
   if(advance)return advance;
   if(course.offerMix){
     const older=spots.filter(canGrow);
@@ -2958,6 +3086,21 @@ function nextTask(){
   if(replay)return replay;
   const target=shuffle(spots.slice()).sort((a,b)=>(known(a).practiced||'').localeCompare(known(b).practiced||''))[0];
   return {task:'extra',target};
+}
+function readingAdvice(){
+  if(!guided||!course)return '回到跟练，接着练上次的题组。';
+  const done=phase()==='done';
+  if(done&&!precise()&&needsWork().length)return '先重练上次没弹稳的短句。';
+  const plan=done?nextTask():{task:course.task,target:focusSpot(),reason:course.reason,width:course.width};
+  if(plan.task==='range')return (course.run?.retry?'重练':'继续')+plan.width+' 音随机练。';
+  if(!plan.target)return '把认过的音连成短句，跟着拍子弹。';
+  const title=spotTitle(plan.target);
+  if(plan.reason)return title+' '+plan.reason+'，'+(plan.task==='check'?'优先复查。':'和旧音一起巩固。');
+  if(plan.task==='fix')return '先练 '+title+'，上次没能独立答对。';
+  if(plan.task==='speed')return title+' 已认对，再练到 '+goalText(known(plan.target).slowLimit||course.limitMs)+'以内。';
+  if(plan.task==='check')return '隔天复查 '+title+'，看能否独立找准。';
+  if(plan.task==='extra')return '把熟音打乱再认，保持换键速度。';
+  return (plan.task==='learn'?'先认 ':'继续练 ')+title+'，再和旁边的音比较。';
 }
 // 两种谱号的中央 C 分开练。同组限定同一谱表，谱号不会泄露下一键。
 const peersOf=target=>spots.filter(q=>q.high===target.high&&q.notes[0]!==target.notes[0]);
@@ -3107,6 +3250,8 @@ function makeBars(level){
 }
 function freshCourse(plan){
   const {target,level,task}=plan;
+  course.reason=plan.reason;
+  course.reinforce=plan.reinforce;
   course.offerMix=false;
   course.task=task;course.focus=target?signature(target):null;
   course.level=target?target.level:level;
@@ -3134,10 +3279,11 @@ function followCourse(piano=usePiano){
   guided=true;usePiano=piano;
   course??=loadCourse();
   if(!course.deck)freshCourse(nextTask());
-  else if(course.date!==today()&&course.cursor===0&&!course.results.length&&!course.assisted&&!course.repair){
-    // 上次只打开了首页，没有作答。新的一天先做已到期的复查。
+  else if(course.cursor===0&&!course.results.length&&!course.assisted&&!course.repair){
+    // 只重新安排未作答的题组。跨天或切换弹奏方式时按相应记录重算。
     const plan=nextTask();
-    if(['check','fix','speed','expand'].includes(plan.task)||plan.task==='range'&&!wide())freshCourse(plan);
+    const change=(course.reason||plan.reason)&&(course.reason!==plan.reason||course.focus!==(plan.target&&signature(plan.target))||course.task!==plan.task);
+    if(change||course.date!==today()&&(['check','fix','speed','expand'].includes(plan.task)||plan.task==='range'&&!wide()))freshCourse(plan);
   }
   if(course.cursor===course.deck.length){
     deck=course.deck;results=course.results;
@@ -3442,7 +3588,7 @@ function studioFile(){
   return window.location?.protocol==='file:'&&!window.location.pathname.endsWith('/index.html')?'./视奏练习室.html':'./studio.html';
 }
 function studioLinks(asDay){
-  const url=studioFile()+(asDay?'?daily=1&v=hands3':'?v=hands3')+((guided?usePiano:byEar())?'#mic':'#screen');
+  const url=studioFile()+(asDay?'?daily=1&v=trend1':'?v=trend1')+((guided?usePiano:byEar())?'#mic':'#screen');
   document.querySelectorAll('.studioLink').forEach(link=>{link.href=url});
   return url;
 }
@@ -3518,6 +3664,85 @@ const dayEntry=()=>days[today()]??={hands:[]};
 function writeDay(){
   try{localStorage.setItem(dailyKey,JSON.stringify(days))}catch{daySaved=false}
 }
+// sightPlan-start
+// 首遍和换谱都要独立通过，另一天同速换谱复查。旧版记录只作为左手证据。
+function qualified(r,earlier){
+  return !!(r?.clear&&r.retained&&r.repeated&&earlier?.clear&&earlier.date!==r.date&&earlier.bpm===r.bpm);
+}
+function sightPlan(rows=[],passed={},date,asDay=true){
+  const hands=['right','left'],side=r=>r.lane||'left';
+  const attempts=h=>rows.filter(r=>side(r)===h);
+  const graded=h=>attempts(h).filter(r=>r.valid!==false);
+  const passedLane=h=>passed?.[h]||graded(h).some((r,i,list)=>qualified(r,list[i+1]));
+  const ready=hands.filter(passedLane),remaining=hands.filter(h=>!ready.includes(h));
+  // 时间、音域、输入和练法要一致。同一天多加练不会多投一票。
+  const age=d=>(Date.parse(date)-Date.parse(d))/86400000;
+  const valid=rows.filter(r=>r.version===2&&r.novel&&r.valid&&!!r.daily===asDay&&
+    Number.isFinite(r.before)&&Number.isFinite(r.from)&&Number.isFinite(r.bpm)&&r.date<=date);
+  function samples(h){
+    const recent=valid.filter(r=>side(r)===h&&age(r.date)<14),last=recent[0];
+    const days=new Map();
+    for(const r of recent){
+      if(r.bpm!==last.bpm||!!r.wide!==!!last.wide)continue;
+      if(!days.has(r.date)&&days.size===3)break;
+      if(!days.has(r.date))days.set(r.date,[]);
+      days.get(r.date).push(r);
+    }
+    return [...days.values()];
+  }
+  const left=samples('left'),right=samples('right'),n=Math.min(left.length,right.length);
+  const average=day=>day.reduce((sum,r)=>sum+r.before+r.from,0)/day.length;
+  let weaker;
+  if(n>=2&&left[0][0].bpm===right[0][0].bpm&&!!left[0][0].wide===!!right[0][0].wide){
+    const gaps=left.slice(0,n).map((a,i)=>average(a)-average(right[i]));
+    const diff=gaps.reduce((a,b)=>a+b,0);
+    if(gaps.filter(x=>x<0).length>=2&&diff<0)weaker='left';
+    if(gaps.filter(x=>x>0).length>=2&&diff>0)weaker='right';
+  }
+  const pending=remaining.filter(h=>!attempts(h).some(r=>r.date===date));
+  const options=pending.length?pending:remaining;
+  const count=h=>attempts(h).filter(r=>r.date===date).length;
+  const unseen=options.find(h=>!graded(h).length);
+  const first=unseen||(pending.includes(weaker)?weaker:options.slice().sort((a,b)=>
+    count(a)-count(b)||Number(!!graded(a)[0]?.clear)-Number(!!graded(b)[0]?.clear))[0]);
+  const main=first||['swap','anchor','duo'].find(h=>!passedLane(h))||'duo';
+  let lane=main,review=false,reason='';
+  if(first){
+    if(unseen)reason='先给这只手留一条新谱首遍记录。';
+    else if(pending.length===2&&weaker)reason='近两周同速新谱有两天这一侧得分较低，今天先练它。';
+    else if(pending.length===1&&remaining.length===2)reason='另一侧今天已练，换手再读两小节。';
+    else if(ready.length)reason='另一侧已过关，集中练还没通过的这一侧。';
+  }
+  // 只在日课开始时穿插一组。分手复查不打断主线的隔天过关。
+  if(asDay&&ready.length&&!rows.some(r=>r.daily&&r.date===date)){
+    const last=h=>valid.find(r=>side(r)===h)?.date||'';
+    const previous=valid.find(r=>ready.includes(side(r)))?.date||'';
+    const days=new Set(valid.filter(r=>r.date>previous&&!ready.includes(side(r))).map(r=>r.date));
+    const due=graded(main)[0]?.clear&&!passedLane(main);
+    if(days.size>=2&&(!previous||age(previous)>=3)&&(!due||days.size>=3)){
+      lane=ready.slice().sort((a,b)=>last(a).localeCompare(last(b))||(a===weaker?-1:b===weaker?1:0))[0];
+      review=true;
+      reason='用原速复查一组，更新分手曲线，再回到今天的主练。';
+    }
+  }
+  // 同一位置至少在两个练习日没独立找对，才在新谱里多安排一次。
+  const sample=samples(lane),missed=new Map();
+  for(const group of sample){
+    const wrong=new Set(group.flatMap(r=>(r.beforeIssues||[]).map(issue=>r.xs?.[issue.j])));
+    for(const key of wrong)if(Number.isInteger(key))missed.set(key,(missed.get(key)||0)+1);
+  }
+  const trouble=[...missed].filter(([,count])=>count>=2).sort((a,b)=>b[1]-a[1])[0]?.[0];
+  if(!reason&&trouble!=null)reason='同一位置在两天的新谱里没独立弹准，今天换谱再练。';
+  if(!reason)reason=graded(lane)[0]?.clear?'换一条新谱，检验能否保持节拍。':'按谱弹两小节，再拆练最不稳的一处。';
+  return {lane,main,review,reason,trouble};
+}
+// sightPlan-end
+function sightForDay(db=practiceData('piano-studio-01'),input=usePiano?'piano':'screen'){
+  const rows=Array.isArray(db[input])?db[input]:[];
+  const p=sightPlan(rows,db.passed?.[input],today());
+  const hand=({left:'左手',right:'右手',swap:'左右接力',anchor:'强拍合手',duo:'双手同拍'})[p.lane];
+  return {...p,title:hand+(p.review?'复查':''),advice:hand+(p.review?'复查':'')+' · '+p.reason};
+}
 function studioRound(includePartial=false){
   try{
     const db=JSON.parse(localStorage.getItem('piano-studio-01'));
@@ -3542,7 +3767,7 @@ function sightSummary(r){
     if(!row.novel)return name+'熟谱复测';
     return name+'初见 '+Number(row.before)+'/7，合拍 '+Number(row.from)+'/6';
   };
-  return r.input+' · '+(r.other?line(r.other)+'。':'')+line(r)+(r.follow?'，待换手':'');
+  return r.input+' · '+(r.other?line(r.other)+'。':'')+line(r)+(r.follow?r.review?'，待练主项':'，待换手':'');
 }
 function dayStep(){
   const d=dayEntry();
@@ -3588,20 +3813,18 @@ function enterDay(){
   studioLinks(step===2);
   if(step===0){if(d.rest)restHand();else handCard();return}
   if(step===1){
-    const target=phase()==='done'?actionLabel(nextTask()):wide()?course.width+' 音随机练':
-      precise()?spotTitle(focusSpot()):lesson().title;
-    dayFrame(1,'今日练习 · 第 2 步','看谱找键 · 一组就好','这组练「'+target+'」。先看谱号和音符的位置，自己找键。',
-      '按原进度练。用过提示、找错或反应慢的音，还会安排巩固。');
+    dayFrame(1,'今日练习 · 第 2 步','看谱找键 · 一组就好',readingAdvice(),
+      '先看谱号和音符的位置，自己找键。错音和慢音会在后面的练习里复查。');
     dayCue('看准再弹，先求准，再求快。');
     dayActions(usePiano&&!picking()?'开始听琴 · 识谱':'继续识谱',()=>goReading(true));
     $('#dailyExit').textContent='查看练习进度';
     return;
   }
   if(step===2){
-    const partial=studioRound(true);
-    dayFrame(2,'今日练习 · 第 3 步',partial?.follow?'换一只手，再弹两小节':'两小节，看前面一个音',
-      partial?.follow?sightSummary(partial)+'。':'先分手练，再练小节换手、第一拍合手和双手同拍。网页会根据成绩安排。',
-      '先弹新谱，拆开练一个难点，再换谱验证。两手进度分开记录。');
+    const partial=studioRound(true),next=sightForDay();
+    const title=partial?.follow?'接着练'+next.title:'两小节 · '+next.title;
+    dayFrame(2,'今日练习 · 第 3 步',title,partial?.follow?sightSummary(partial)+'。':next.reason,
+      partial?.follow?next.reason:'先弹新谱，拆练一个难点，再换谱验证。两手进度分开记录。');
     dayCue('这次弹错也继续走，弹完整句再改。');
     dayActions('打开视奏练习室',goStudio);return;
   }
@@ -3767,6 +3990,173 @@ function restHand(){
   dayActions('恢复后试三个音',()=>{delete d.rest;d.short=true;writeDay();enterDay()});
   $('#dailyExit').textContent='查看练习进度';
 }
+// trend-code
+// 趋势只读取有日期的实际记录。日历按设备本地日期生成，不按 24 小时倒推。
+function practiceData(key){
+  try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}
+}
+function trendWindow(date,n){
+  const [year,month,d]=date.split('-').map(Number);
+  return Array.from({length:n},(_,i)=>new Date(Date.UTC(year,month-1,d-n+i+1)).toISOString().slice(0,10));
+}
+function handPoint(r){
+  const lane=r?.lane||'left';
+  if(!r?.novel||r.valid===false||!['left','right'].includes(lane)||!/^\d{4}-\d\d-\d\d$/.test(r.date)||
+     !Number.isInteger(r.before)||r.before<0||r.before>7||!Number.isInteger(r.from)||r.from<0||r.from>6||
+     !Number.isFinite(r.bpm)||r.bpm<=0)return null;
+  const wide=r.wide??[...(r.xs||[]),...(r.ys||[])].some(i=>i>5);
+  return {date:r.date,lane,bpm:r.bpm,key:[lane,r.bpm,+!!wide,+!!r.daily,r.version===2?2:1].join('/'),
+    at:Number(r.at)||0,n:1,pitch:r.before,beat:r.from};
+}
+// 在逐条记录达到 80 组上限后，保留被移出明细的分手新谱日合计。和现存明细不重叠。
+function archiveHands(studio,input,removed){
+  for(const r of removed){
+    const p=handPoint(r);
+    if(!p)continue;
+    studio.trendHistory??={};
+    const archive=studio.trendHistory[input]??={};
+    const id=p.date+'/'+p.key, old=archive[id];
+    if(!old)archive[id]=p;
+    else{
+      old.n++;old.pitch+=p.pitch;old.beat+=p.beat;old.at=Math.max(old.at,p.at);
+    }
+  }
+}
+function practiceCurves(date,n,input,reading,studio){
+  const dates=trendWindow(date,n), chosen=new Set(dates);
+  const curves=[
+    {title:'识谱用时',color:'#435bd7',empty:'从新版开始记录。跟着练一组，独立找对的换键用时会在这里出现。',speed:true,points:[]},
+    {title:'识谱准确率',color:'#128371',empty:'完成单音找键后，查看第一次就独立答对的比例。',points:[]},
+    {title:'左手视奏',color:'#9861bd',empty:'等一条左手新谱。首次独立弹奏的音和拍子会一起计入。',points:[]},
+    {title:'右手视奏',color:'#cc5e25',empty:'等一条右手新谱。首次独立弹奏的音和拍子会一起计入。',points:[]}
+  ];
+  const recent=Array.isArray(studio?.[input])?studio[input]:[];
+  const archive=Object.values(studio?.trendHistory?.[input]||{});
+  const hands=recent.map(handPoint).concat(archive).filter(p=>p&&chosen.has(p.date)&&Number.isFinite(p.bpm)&&
+    Number.isInteger(p.n)&&p.n>0&&Number.isInteger(p.pitch)&&Number.isInteger(p.beat))
+    .sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at);
+  for(const [k,lane] of ['left','right'].entries()){
+    const all=hands.filter(p=>p.lane===lane);
+    if(!all.length)continue;
+    const curve=curves[2+k], ref=all[0];
+    curve.bpm=ref.bpm;
+    const match=all.filter(p=>p.key===ref.key);
+    curve.excluded=all.length>match.length;
+    for(const [i,date] of dates.entries()){
+      let pitch=0,beat=0,n=0;
+      for(const p of match)if(p.date===date){pitch+=p.pitch;beat+=p.beat;n+=p.n}
+      if(n)curve.points.push({date,i,n,pitch,beat,value:100*(pitch+beat)/(13*n)});
+    }
+  }
+  for(const [i,date] of dates.entries()){
+    const row=reading?.days?.[date];
+    if(!row)continue;
+    const part=row.parts?.[input==='piano'?'listen':'solo'];
+    if(!(input==='screen'&&row.legacy)&&Number.isInteger(part?.total)&&part.total>0&&
+       Number.isInteger(part.right)&&part.right>=0&&part.right<=part.total)
+      curves[1].points.push({i,date,n:part.total,pitch:part.right,value:100*part.right/part.total});
+    const times=row.readingTrend?.[input]?.times;
+    if(!Array.isArray(times))continue;
+    const xs=times.filter(t=>Number.isFinite(t)&&t>0).sort((a,b)=>a-b);
+    const m=xs.length;
+    if(m)curves[0].points.push({i,date,n:m,value:(xs[Math.floor((m-1)/2)]+xs[Math.floor(m/2)])/2000});
+  }
+  return {dates,curves};
+}
+function drawPracticeTrends(root,date,input,reading,studio,advice){
+  const label=input==='piano'?'真琴':'屏幕';
+  const short=d=>d.slice(5).replace('-','/');
+  const span=(a,b)=>short(a)+' – '+short(b);
+  const plotW=320,x0=40,x1=301,y0=12,y1=80;
+  const num=(c,x)=>Number(x.toFixed(c.speed?2:1));
+  const value=(c,x)=>num(c,x)+(c.speed?' 秒':'%');
+  const summary=(c,p)=>short(p.date)+' · '+(c.speed?p.n+' 次 · 中位 '+value(c,p.value):
+    c.bpm?'找准 '+p.pitch+'/'+(7*p.n)+' · 合拍 '+p.beat+'/'+(6*p.n)+' · '+value(c,p.value):
+      '独立答对 '+p.pitch+'/'+p.n+' · '+value(c,p.value));
+  function card(c,index,dates){
+    const a=c.points,first=a[0],last=a.at(-1);
+    let badge='',tone='';
+    if(a.length>1){
+      const delta=num(c,(num(c,last.value)-num(c,first.value))*(c.speed?-1:1));
+      tone=delta>0?'up':delta<0?'down':'';
+      badge=!delta?'持平':c.speed?(delta>0?'快 ':'慢 ')+Math.abs(delta)+' 秒':
+        (delta>0?'+':'−')+Math.abs(delta)+' 个百分点';
+    }else if(last)badge='已记录 1 天';
+    const start='<section class="trendBox" style="--trace:'+c.color+'"><div class="trendName"><b>'+c.title+
+      '</b>'+(badge?'<span class="trendChange '+tone+'">'+badge+'</span>':'')+'</div>';
+    if(!last)return start+'<div class="trendEmpty">'+c.empty+'</div></section>';
+    const upper=c.speed?Math.max(.5,Math.ceil(Math.max(...a.map(p=>p.value))*2)/2):100;
+    const x=i=>+(x0+i*(x1-x0)/(dates.length-1)).toFixed(1);
+    const y=v=>+(y0+(c.speed?v/upper:1-v/100)*(y1-y0)).toFixed(1);
+    const ticks=[0,upper/2,upper].map(v=>{
+      const t=y(v);
+      return '<path d="M'+x0+' '+t+'H'+x1+'" stroke="#e6e9ef" stroke-dasharray="3 3"/><text x="'+(x0-5)+'" y="'+(t+4)+'" text-anchor="end">'+Number(v.toFixed(2))+(c.speed?'s':'%')+'</text>';
+    }).join('');
+    const axis=[0,Math.floor((dates.length-1)/2),dates.length-1].map(i=>
+      '<text text-anchor="middle" x="'+x(i)+'" y="103">'+short(dates[i])+'</text>').join('');
+    const line=a.slice(1).map((p,j)=>{
+      const q=a[j],gap=p.i-q.i>1;
+      return '<path d="M'+x(q.i)+' '+y(q.value)+'L'+x(p.i)+' '+y(p.value)+'" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" '+(gap?'stroke-dasharray="4 5" opacity=".65"':'')+'/>';
+    }).join('');
+    const dots=a.map(p=>'<circle cx="'+x(p.i)+'" cy="'+y(p.value)+'" r="'+(dates.length>7?2.7:3.8)+'" fill="currentColor" stroke="white" stroke-width="1"/>').join('');
+    c.coords=a.map(p=>[x(p.i),y(p.value)]);
+    const focus='<circle class="cursorDot" cx="'+x(last.i)+'" cy="'+y(last.value)+'" r="5.1" fill="white" stroke="currentColor" stroke-width="3"/>';
+    const old=a.length>1?'<small>'+value(c,first.value)+' →</small>':'';
+    return start+'<div class="trendValue">'+old+value(c,last.value)+'<em>'+(c.bpm?c.bpm+' BPM':c.speed?'越短越好':'首次独立')+'</em></div>'+
+      '<div role="slider" class="trendPlot" tabindex="0" data-curve="'+index+'" aria-label="'+c.title+'，查看各练习日" aria-valuemin="1" aria-valuemax="'+a.length+'" aria-valuenow="'+a.length+'" aria-valuetext="'+summary(c,last)+'">'+
+      '<svg viewBox="0 0 '+plotW+' 110" aria-hidden="true" style="color:var(--trace)">'+ticks+axis+line+dots+focus+'</svg></div>'+
+      '<div class="trendStat">'+summary(c,last)+'</div></section>';
+  }
+  root.innerHTML='<div class="period"><div class="dates"></div><div class="switch" role="group" aria-label="趋势时间范围">'+
+    '<button type="button" data-span="7">近 7 天</button><button type="button" data-span="30">近 30 天</button></div></div>'+
+    '<div class="trendGrid"></div><div class="method"></div><div class="trendPlan"><strong>下一组怎么练</strong></div>'+
+    '<details><summary>这些数字怎么算？</summary>'+
+    '<p>包含今天。箭头比较所选时段内首个和最后一个有记录的练习日。缺练日期留空，虚线仅连接前后两次记录。准确率从 80% 到 90%，表示提高 10 个百分点。只有一天时显示起点。</p>'+
+    '<p>用时取当天独立答对的有效换键中位数，越快越靠上。排除示范、提示、首题和同键重弹。旧用时没有日期，从新版起按天记录。准确率按单音找键第一次独立答对的题数除以总题数，提示后答对也计入总题数。不同题目的难度可能变化。</p>'+
+    '<p>左右手各看分手新谱首遍，每组有 7 处落键、6 个间隔。把找准和合拍的处数相加，除以总共 13 处，同日多组一起算。每只手以最近有效记录的速度、手位范围、入口和计分版本为准。旧版分手记录归左手，合手、演示、拆练、熟谱、收音不清都不混算。</p>'+
+    '<p>真琴和屏幕分开统计。切换天数只改变图表，日课由实际练习记录安排。样本很少时，一次成绩变化不能说明已经练稳。</p></details>';
+  const box=root.querySelector('.trendPlan');
+  for(const [name,text] of advice){
+    if(!text)continue;
+    const row=document.createElement('div'),tag=document.createElement('span');
+    tag.textContent=name;row.append(tag,text);box.append(row);
+  }
+  box.hidden=!advice.some(a=>a[1]);
+  const buttons=root.querySelectorAll('[data-span]');
+  function display(n){
+    for(const b of buttons)b.setAttribute('aria-pressed',String(+b.dataset.span===n));
+    const {curves,dates}=practiceCurves(date,n,input,reading,studio);
+    root.querySelector('.dates').innerHTML='<b>'+label+'趋势</b>'+span(dates[0],dates.at(-1));
+    root.querySelector('.trendGrid').innerHTML=curves.map((c,i)=>card(c,i,dates)).join('');
+    root.querySelector('.method').textContent=(curves.some(c=>c.points.length)?'比较首末练习日。点按曲线看当天明细。':'这个时段还没有可用成绩。')+
+      (curves.some(c=>c.excluded)?'视奏已分开不同速度和练法。':'');
+    for(const el of root.querySelectorAll('[data-curve]')){
+      const c=curves[+el.dataset.curve],end=c.points.length-1;
+      let active=end;
+      const choose=i=>{
+        active=Math.max(0,Math.min(end,i));
+        const msg=summary(c,c.points[active]),dot=el.querySelector('.cursorDot');
+        dot.setAttribute('cx',c.coords[active][0]);dot.setAttribute('cy',c.coords[active][1]);
+        el.setAttribute('aria-valuenow',String(active+1));el.setAttribute('aria-valuetext',msg);
+        el.nextElementSibling.textContent=msg;
+      };
+      const select=e=>{
+        const rect=el.querySelector('svg').getBoundingClientRect(),cx=(e.clientX-rect.left)/rect.width*plotW;
+        const distance=i=>Math.abs(c.coords[i][0]-cx);
+        choose(c.points.reduce((k,p,i)=>distance(i)<distance(k)?i:k,0));
+      };
+      el.onpointerdown=e=>{if(e.button===0){el.setPointerCapture?.(e.pointerId);select(e)}};
+      el.onpointermove=e=>{if(e.buttons===1)select(e)};
+      el.onkeydown=e=>{
+        const nav={ArrowRight:active+1,ArrowUp:active+1,ArrowLeft:active-1,ArrowDown:active-1,Home:0,End:end};
+        if(Object.hasOwn(nav,e.key)){e.preventDefault();choose(nav[e.key])}
+      };
+    }
+  }
+  for(const b of buttons)b.onclick=()=>display(+b.dataset.span);
+  display(7);
+}
+// trend-code-end
 function dailyBook(){
   const d=dayEntry(),round=studioRound(true);
   const handRows=handNames.map((name,i)=>{
@@ -3794,6 +4184,7 @@ if(touchDevice&&!window.location?.hash){
 }
 followCourse();
 if(requestedDay||touchDevice&&usePiano)enterDay();
+if(new URLSearchParams(window.location?.search).get('progress')==='1')$('#openHistory').onclick();
 })();
 </script>
 </body>
