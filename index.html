@@ -3442,7 +3442,7 @@ function studioFile(){
   return window.location?.protocol==='file:'&&!window.location.pathname.endsWith('/index.html')?'./视奏练习室.html':'./studio.html';
 }
 function studioLinks(asDay){
-  const url=studioFile()+(asDay?'?daily=1&v=2':'')+((guided?usePiano:byEar())?'#mic':'#screen');
+  const url=studioFile()+(asDay?'?daily=1&v=hands3':'?v=hands3')+((guided?usePiano:byEar())?'#mic':'#screen');
   document.querySelectorAll('.studioLink').forEach(link=>{link.href=url});
   return url;
 }
@@ -3518,16 +3518,31 @@ const dayEntry=()=>days[today()]??={hands:[]};
 function writeDay(){
   try{localStorage.setItem(dailyKey,JSON.stringify(days))}catch{daySaved=false}
 }
-function studioRound(){
+function studioRound(includePartial=false){
   try{
     const db=JSON.parse(localStorage.getItem('piano-studio-01'));
     // 中途从麦克风换到屏幕也能完成日课，显示成绩时注明所用方式。
     const list=['piano','screen'].map(mode=>{
-      const r=db?.[mode]?.find(row=>row.date===today()&&row.daily);
-      return r&&{...r,input:mode==='piano'?'真琴':'屏幕'};
+      const rounds=db?.[mode]?.filter(row=>row.date===today()&&row.daily)||[];
+      const r=rounds.find(row=>includePartial||!row.follow);
+      if(!r)return null;
+      const hand=r.lane||'left';
+      const other=['left','right'].includes(hand)&&!r.follow&&
+        rounds.find(row=>(row.lane||'left')===(hand==='left'?'right':'left'));
+      return {...r,input:mode==='piano'?'真琴':'屏幕',other};
     });
     return list.filter(Boolean).sort((a,b)=>b.at-a.at)[0];
   }catch{return null}
+}
+function sightSummary(r){
+  if(!r)return '视奏待练';
+  const line=row=>{
+    const name=({right:'右手',left:'左手',swap:'换手',anchor:'强拍合手',duo:'双手同拍'})[row.lane]||'左手';
+    if(row.valid===false)return name+'收音不清，不计进阶';
+    if(!row.novel)return name+'熟谱复测';
+    return name+'初见 '+Number(row.before)+'/7，合拍 '+Number(row.from)+'/6';
+  };
+  return r.input+' · '+(r.other?line(r.other)+'。':'')+line(r)+(r.follow?'，待换手':'');
 }
 function dayStep(){
   const d=dayEntry();
@@ -3583,30 +3598,31 @@ function enterDay(){
     return;
   }
   if(step===2){
-    dayFrame(2,'今日练习 · 第 3 步','两小节，看前面一个音','先找到第一音，再看音往哪走。弹第一音时，眼睛已经在找第二音。',
-      '先弹新谱，拆开练一个难点，再换一条谱验证。演示不计成绩。');
+    const partial=studioRound(true);
+    dayFrame(2,'今日练习 · 第 3 步',partial?.follow?'换一只手，再弹两小节':'两小节，看前面一个音',
+      partial?.follow?sightSummary(partial)+'。':'先分手练，再练小节换手、第一拍合手和双手同拍。网页会根据成绩安排。',
+      '先弹新谱，拆开练一个难点，再换谱验证。两手进度分开记录。');
     dayCue('这次弹错也继续走，弹完整句再改。');
     dayActions('打开视奏练习室',goStudio);return;
   }
   if(step===3){
-    const r=studioRound();
     const previous=Object.keys(days).sort().reverse().find(date=>date<today()&&days[date]?.song);
     const retry=days[previous]?.song==='review';
     dayFrame(3,'今日练习 · 第 4 步',retry?'再试上次卡住的两小节':'回到你正在练的曲子',
-      (retry?'从那一小节直接起弹，不用从头背。':'从中间挑两小节，先看谱号和拍子。')+'数拍慢弹一遍，听听左手有没有断。',
-      '这一步自己听，麦克风已关闭。卡住就只练交界的两个音，再接回原句。');
-    dayCue(r?.to<6?'手上弹着，眼睛先看换键那一拍。':'换个起点，看着谱接下去。');
-    dayActions('能连上了',()=>finishDay('ok'),'这句还要练',()=>finishDay('review'));return;
+      (retry?'从那一小节直接起弹，不用从头背。':'从中间挑两小节，先看谱号和拍子。')+'数拍慢弹一遍，弹这一音时看下一音。',
+      '麦克风已关闭。网页没有这首曲子的谱，这一步不计分，也不影响升级。');
+    dayCue('卡住就只练交界的两个音，再接回原句。');
+    dayActions('结束今日练习',finishDay);return;
   }
-  const r=studioRound(),steady=d.hands.filter(h=>h.ok).length;
+  const r=studioRound();
   dayFrame(4,'今日练习 · 4 步走完了','今天先练到这里',
-    '手指练习 '+steady+' / 3 句达标。'+(r?.novelEnd?r.input+'换谱首遍找准 '+r.after+' / 7 个音，合拍 '+r.to+' / 6 处。':'这次是熟谱复测。'),
+    handDaySummary(d)+'。'+sightSummary(r)+'。',
     '连练约 20 分钟就休息 5 分钟。累了可以早些停。');
-  dayCue(d.song==='review'?'下次回到曲子时，先接今天卡住的两小节。':'明天换新谱，再看这次的难点能不能接上。');
+  dayCue('下次换一条新谱，再测换键和拍子。');
   dayActions('查看练习进度',()=>$('#openHistory').onclick());
   $('#dailyExit').textContent='加练识谱';
 }
-function finishDay(result){dayEntry().song=result;writeDay();enterDay()}
+function finishDay(){dayEntry().song='done';writeDay();enterDay()}
 function goStudio(){
   releaseMic();stopBeat();
   window.location.href=studioLinks(true);
@@ -3619,7 +3635,6 @@ function goReading(asStep){
 }
 $('#dailyOpen').onclick=enterDay;
 $('#dailyExit').onclick=()=>{
-  if(handRun&&handRun.times.length===handRun.seq.length){restHand();return}
   if(dayStep()===1||dayEntry().rest)$('#openHistory').onclick();
   else goReading(false);
 };
@@ -3633,14 +3648,30 @@ function dailyReadingDone(){
 }
 $('#keepReading').onclick=()=>goReading(false);
 
-// 三种动作各自升级。只数不同练习日，不靠反复刷一条指序过关。
+// 旧记录保留原字段。只按实际听到的错音与间隔重算，不用旧的手感选项。
+const measuredHand=h=>Number.isInteger(h?.even)&&Number.isInteger(h.errors)&&Number.isInteger(h.total);
+const fullHand=h=>measuredHand(h)&&handPatterns[h.level]?.length===h.total+1;
+const passedHand=h=>fullHand(h)&&h.errors===0&&h.even===h.total;
+function handDaySummary(d){
+  const full=d.hands.filter(fullHand);
+  return full.length?'手指 '+full.filter(passedHand).length+' / '+full.length+' 句达标'+
+    (full.length<d.hands.length?'，另有 '+(d.hands.length-full.length)+' 句未评分':''):'手指练习未评分';
+}
+function handComparison(h,last){
+  if(!fullHand(h)||!last||last.level!==h.level)return '';
+  const errors=last.errors-h.errors,even=h.even-last.even;
+  const pitch=errors===0?'错音次数持平':(errors>0?'少错 ':'多错 ')+Math.abs(errors)+' 次';
+  const rhythm=even===0?'均匀处数持平':'均匀间隔'+(even>0?'多 ':'少 ')+Math.abs(even)+' 处';
+  return '比上次同指序'+pitch+'，'+rhythm;
+}
+// 每项单独进阶，只比较同一项、同一级完整收音的练习日。
 function handProgress(index,before=today()){
   let level=0,wins=0,last;
   for(const date of Object.keys(days).filter(d=>d<before).sort()){
     const h=days[date]?.hands?.[index];
-    if(!h)continue;
+    if(!fullHand(h)||h.level!==level)continue;
     last=h;
-    wins=h.ok&&h.level===level?Math.min(2,wins+1):0;
+    wins=passedHand(h)?Math.min(2,wins+1):0;
     if(wins===2&&level<handPatterns.length-1){level++;wins=0}
   }
   return {level,wins,last};
@@ -3651,7 +3682,6 @@ function handCard(){
   const seq=d.short?[3,4,3]:handPatterns[level];
   const aim=d.short?'这次缩成三个音，不升级。':
     last?.level<level?'连续两天都稳了，今天多弹两个音。':
-    last?.feel==='work'?'上次还不稳，今天放慢一点。':
     last?.errors?'上次有错音，先摆好手位再弹。':
     last?.even<last?.total?'上次有几拍没接匀，跟着自己数的慢拍弹。':
     wins===1?'上次已达标，今天再确认。':'轻松活动后再弹，不用刻意抬高。';
@@ -3678,9 +3708,9 @@ function startHand(){
 function handStopped(message,failed){
   if(!inDay)return;
   handCard();dayCue(message,failed);
-  dayActions('重新听琴',startHand,'改为自己听',()=>{
-    dayCue('按图慢弹一遍，自己听声音。自评不计入升级。');
-    dayActions('弹完了，感觉轻松',()=>saveHand('manual'),'手紧，先休息',restHand);
+  dayActions('重新听琴',startHand,'不收音跟练',()=>{
+    dayCue('按图慢弹一遍。这次不收音，不评分。');
+    dayActions('继续',()=>{saveHand();enterDay()},'手紧，先休息',restHand);
   });
 }
 function handReady(s){
@@ -3703,44 +3733,58 @@ function hearHand(s,event){
   const sorted=gaps.slice().sort((a,b)=>a-b),m=sorted.length/2;
   const median=(sorted[m-1]+sorted[m])/2;
   r.even=gaps.filter(dt=>Math.abs(dt-median)<=.25*median).length;
-  const text=r.errors?'改了 '+r.errors+' 个错音':'音都对了';
-  dayCue(text+'　·　间隔均匀 '+r.even+' / '+gaps.length+' 处',!!r.errors||r.even<gaps.length);
-  $('#dailyLead').textContent=r.index===1?'手腕放松吗？两个音之间有断开吗？':'4、5 指轻松吗？有没有靠整只手压下去？';
-  $('#dailyFoot').textContent='麦克风只核对音高和起音间隔。指法、放松和连断由你判断。';
-  dayActions(r.index===1?'轻松，能连上':'轻松，能分开',()=>saveHand('easy'),'还不稳',()=>saveHand('work'));
-  $('#dailyExit').textContent='手紧，先休息';
+  const {wins,last}=handProgress(r.index);
+  const h=saveHand();
+  if(!h){enterDay();return}
+  const full=fullHand(h),next=handPatterns[h.level+1];
+  const outcome=!full?'三个音已练完，本句不评分。':
+    !h.ok?(h.errors?'下次先找准琴键，保持当前指序。':'下次跟着慢拍弹，保持当前指序。'):
+    !next?'已达标，保持 9 音练习。':
+    wins?'连续两次达标，下次练 '+next.length+' 个音。':'已达标，再有一天达标就加两个音。';
+  $('#dailyLead').textContent='错音 '+h.errors+' 次　·　间隔均匀 '+h.even+' / '+h.total+' 处';
+  dayCue(outcome,full&&!h.ok);
+  const change=handComparison(h,last);
+  $('#dailyFoot').textContent=(!daySaved?'本机暂时无法保存进度。':'')+
+    (change?change+'。':full?'第一次测这组指序，已建立比较起点。':'')+'只测音高和起音间隔。';
+  dayActions(r.index+1<handNames.length?'下一句 · '+handNames[r.index+1]:'下一步 · 识谱',enterDay);
+  if(dayStep()===1)$('#dailyExit').textContent='查看练习进度';
 }
-function saveHand(feel){
+function saveHand(){
   const r=handRun;
-  if(!r||r.date!==today()||dayEntry().hands.length!==r.index){enterDay();return}
-  const d=dayEntry(),ok=feel==='easy'&&!d.short&&!r.errors&&r.even===r.seq.length-1;
-  d.hands.push({level:r.level,ok,feel,even:r.even,total:r.seq.length-1,errors:r.errors});
-  delete d.short;delete d.rest;writeDay();enterDay();
+  if(!r||r.date!==today()||dayEntry().hands.length!==r.index)return;
+  const d=dayEntry(),h={level:r.level,total:r.seq.length-1};
+  if(r.times.length===r.seq.length){h.even=r.even;h.errors=r.errors}
+  h.ok=passedHand(h);
+  d.hands.push(h);handRun=null;
+  delete d.short;delete d.rest;writeDay();
+  return h;
 }
 function restHand(){
   releaseMic();handRun=null;
   const d=dayEntry();d.rest=true;writeDay();
   dayFrame(0,'今日练习 · 暂停','先把手从琴键上拿开','让手臂和手指自然放松。还有紧张感就先收琴，有疼痛不要继续弹。','这一句不计分。恢复轻松后只练三个音。');
   dayCue('今天已经完成的部分会保留。');
-  dayActions('已经放松，试三个音',()=>{delete d.rest;d.short=true;writeDay();enterDay()});
+  dayActions('恢复后试三个音',()=>{delete d.rest;d.short=true;writeDay();enterDay()});
   $('#dailyExit').textContent='查看练习进度';
 }
 function dailyBook(){
-  const d=dayEntry(),round=studioRound();
+  const d=dayEntry(),round=studioRound(true);
   const handRows=handNames.map((name,i)=>{
     const h=d.hands[i],p=handProgress(i);
-    const outcome=!h?(p.wins===1?'上次已稳，今天再确认':'待练'):h.feel==='manual'?'已自评，未测音':h.ok?'均匀、轻松':h.feel==='work'?'下次慢练':h.errors?'改过错音':h.total===2?'缩短练习':'再稳住拍子';
-    return '<p>'+name+' · 第 '+(p.level+1)+' 级　'+outcome+'</p>';
+    const outcome=!h?(p.wins===1?'上次达标，今天再确认':'待练'):
+      !measuredHand(h)?'未收音，不评分':!fullHand(h)?'缩短练习，不评分':
+      '错音 '+h.errors+' 次 · 均匀 '+h.even+'/'+h.total+(passedHand(h)?' · 达标':' · 再练');
+    const change=handComparison(h,p.last);
+    return '<p>'+name+' · 第 '+(p.level+1)+' 级　'+outcome+(change?'<br>'+change:'')+'</p>';
   }).join('');
   const recent=Object.keys(days).filter(date=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&days[date]?.hands?.length).sort().reverse().slice(0,7);
   const log=recent.map(date=>{
     const item=days[date];
-    return '<p>'+date.slice(5)+'　手指 '+item.hands.filter(h=>h.ok).length+' / '+item.hands.length+' 句达标'+
-      (item.song==='ok'?'　曲子已接上':item.song==='review'?'　曲子需回练':'')+'</p>';
+    return '<p>'+date.slice(5)+'　'+handDaySummary(item)+(item.song?'　曲子不计分':'')+'</p>';
   }).join('');
   $('#dailyBook').innerHTML='<h3>今日练习 · '+dayStep()+' / 4 步</h3>'+handRows+
-    '<p>识谱'+(d.reading?'已练一组':'待练')+'　·　视奏'+(round?(round.novelEnd?'（'+round.input+'）换谱首遍 '+Number(round.after)+'/7，合拍 '+Number(round.to)+'/6':'已做熟谱复测'):'待练')+'</p>'+
-    '<details><summary>手指升级规则和最近 7 次记录</summary><p>三项分开练。无错音，每次起音间隔与本句中间值相差不超过四分之一，且自评轻松、连断到位，算一天达标。连续两个练习日达标，下一次从 5 音加到 7 音，再到 9 音。缩短、自评或改错不升级。这里只看均匀，不比快。</p>'+log+'</details>';
+    '<p>识谱'+(d.reading?'已练一组':'待练')+'　·　'+sightSummary(round)+'</p>'+
+    '<details><summary>手指升级规则和最近 7 次记录</summary><p>三项分别记录。全句无错音，每次起音间隔与本句中位数相差不超过 25%，算一天达标。连续两次在不同日期达标，下次从 5 音加到 7 音，再到 9 音。缩短或未收音的练习不计分。麦克风无法判断指法、放松和连断。</p>'+log+'</details>';
 }
 
 const requestedDay=new URLSearchParams(window.location?.search).get('daily')==='1';
