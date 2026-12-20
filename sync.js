@@ -509,7 +509,12 @@ function edited(){
     }
   }catch{failed=true}
 }
-window.PianoSync={edited};
+// Input mode belongs to this browser, not to the shared practice snapshot.
+function preferInput(mode){
+  if(mode!=='screen'&&mode!=='piano')return;
+  try{localStorage.setItem('piano.input.v1',mode)}catch{}
+}
+window.PianoSync={edited,preferInput};
 function describe(e){
   if(e?.name==='QuotaExceededError')return '浏览器的存储空间不足，请保留本机的网站数据。';
   if(e?.name==='SecurityError')return '浏览器未允许保存数据，请使用普通窗口打开。';
@@ -603,9 +608,15 @@ style.textContent=`
 #pBox #pStatus.psWarn{color:#a74418}
 @media(max-width:920px){#settings{gap:12px}#settings #history span{display:none}#app header nav{gap:11px}}
 @media(max-width:810px){#app:not(.guided) #pSync span{display:none}#pSync{font-size:14px}}
-@media(max-width:740px){#settings #pSync span{display:none}}
-@media(max-width:695px){#app #pSync span{display:none}#app header nav,#settings{gap:6px}#settings #history{padding:0 2px}}
-@media(max-width:460px){#pSync{min-width:28px}#settings{gap:4px}#pBox{padding:22px 18px 16px}#app header nav{gap:4px}#app header{gap:5px}}
+@media(max-width:740px){
+  #settings #pSync,#app #pSync{flex-direction:column;gap:1px;min-width:44px;font-size:11px;line-height:1.15}
+  #app:not(.guided) header #pSync span{display:inline}
+  #pSync svg{width:21px;height:21px}
+  #pSync[data-state="wait"]:after{left:29px;top:4px}
+}
+@media(max-width:695px){#app header nav,#settings{gap:6px}#settings #history{padding:0 2px}}
+@media(max-width:460px){#settings{gap:4px}#pBox{padding:22px 18px 16px}#app header nav{gap:4px}#app header{gap:5px}}
+@media(max-width:380px){#app header h1 .logo{display:none}#app header h1{white-space:nowrap}#app header #more{padding-inline:8px}}
 @media(max-width:369px){#settings .switch button{padding-inline:6px}body:not(.compact) #backReading{min-width:26px}#app header #more{padding-inline:10px}#app header #more svg{display:none}}
 `;
 document.head.append(style);
@@ -628,7 +639,7 @@ const form=$('#pForm'),input=$('#pCode'),submit=$('#pForm button'),warning=$('#p
 const intro=$('#pIntro'),options=$('#pOptions');
 let page='',info='',ticker,pendingScan=null;
 const action=(id,text,cls='')=>'<button type="button" class="'+cls+'" data-task="'+id+'">'+text+'</button>';
-const help='<p class="psNote">识谱和视奏共用一次配对。练习记录加密同步，琴声只在本机分析。</p>';
+const help='<p class="psNote">手机和 iPad 配对一次就能同步识谱和视奏。琴声只在本机分析。</p>';
 function resetConfirmation(){
   warning.hidden=true;
   submit.textContent='配对并合并记录';
@@ -641,25 +652,25 @@ function render(next=''){
   resetConfirmation();
   form.hidden=['leave','success','sent','code','scan','joining'].includes(next);
   if(next==='code'&&invitation){
-    title='用 iPad 扫码配对';
-    top='<p class="psScan">打开 iPad 相机，扫码后点弹出的网页链接。</p>'+
+    title='用另一台设备扫码';
+    top='<p class="psScan">用手机或 iPad 的相机扫码，点弹出的链接。<br>再连接一台设备时，请生成新码。</p>'+
       '<canvas id="pQr" role="img" aria-label="识谱与视奏的一次性配对二维码"></canvas>'+
       '<p id="pExpiry" class="psNote"></p>'+
       '<p class="psFallback">手动配对码<output aria-label="本机配对码">'+invitation.code.match(/.{4}/g).join(' ')+'</output></p>'+
       '<div class="psRow">'+action('renew','刷新二维码')+action('back','输入另一台的码','psLink')+'</div>';
   }else if(next==='scan'){
-    title='连接这台电脑？';
-    top='<p>这台设备已有练习记录或同步设置。确认后，识谱和视奏记录会与扫码的电脑合并，以后自动同步。</p><p>请只连接自己的电脑。</p>'+
+    title='合并两台设备的记录？';
+    top='<p>本机已保存练习记录或开启过同步。确认后，识谱和视奏记录会合并到显示二维码的设备所用的存档。</p><p>请确认二维码来自你自己的设备。</p>'+
       action('accept','确认配对并合并','psMain')+action('done','取消','psLink');
   }else if(next==='joining'){
     title='正在配对';
-    top='<p>正在连接电脑，合并识谱和视奏记录。请保持页面打开。</p>';
+    top='<p>正在合并识谱和视奏记录，请保持页面打开。</p>';
   }else if(next==='scan-error'){
     title='配对未完成';
-    top='<p>请在电脑上点「刷新二维码」，再用相机扫描新码。也可以在下方输入手动配对码。</p>';
+    top='<p>请在原设备上点「刷新二维码」，再用相机扫描新码。也可以在下方输入手动配对码。</p>';
   }else if(next==='success'||next==='sent'){
     title=next==='sent'?'记录已合并':'配对成功';
-    top=(next==='sent'?'<p>请在另一台设备上确认已经显示「配对成功」。</p>':'<p>识谱和视奏记录已合并。以后打开练习网页就会自动同步。</p>')+action('done','继续练习','psMain');
+    top=(next==='sent'?'<p>请在另一台设备上确认已经显示「配对成功」。</p>':'<p>识谱和视奏记录已合并。以后打开练习网页就会自动同步，不用重复扫码。</p>')+action('done','继续练习','psMain')+action('renew','再连接一台设备','psLink');
   }else if(next==='leave'&&m){
     title='断开本机同步？';
     top='<p>本机和云端的记录都会保留。以后重新连接，需要另一台已连接的设备提供配对码。</p><p>如果这是最后一台设备，请先连接另一台，以免失去云端存档的访问权限。</p>'+
@@ -679,7 +690,7 @@ function render(next=''){
     catch{
       qr.hidden=true;
       $('#pTitle span').textContent='手动配对';
-      $('#pIntro .psScan').textContent='二维码暂时无法显示，请在 iPad 的「同步」中输入下方配对码。';
+      $('#pIntro .psScan').textContent='二维码暂时无法显示，请在另一台设备的「同步」中输入下方配对码。';
     }
     const tick=()=>{
       if(!invitation)return;
@@ -747,6 +758,7 @@ function complete(text){
 }
 function paired(sender=false){
   pendingScan=null;
+  preferInput(adapter.input?.());
   if(!box.open)return;
   form.reset();render(sender?'sent':'success');
 }
@@ -810,7 +822,8 @@ function joinScan(confirmed){
 }
 function receiveScan(code){
   // Keep the short-lived invitation out of the address bar and reloads.
-  try{history.replaceState(history.state,'',location.pathname+'#mic')}catch{}
+  const inputMode=adapter.input?.();
+  try{history.replaceState(history.state,'',location.pathname+(inputMode==='screen'?'#screen':'#mic'))}catch{}
   if(window.top!==window.self)return;
   if(!code){
     message='二维码不完整，未连接任何设备。';failed=true;openSync('scan-error');return;
