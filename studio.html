@@ -8,8 +8,6 @@
 <meta name="apple-mobile-web-app-title" content="视奏练习室">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <title>视奏练习室 · 钢琴识谱</title>
-<script defer src="./qrcodegen.js"></script>
-<script defer src="./sync.js?v=5"></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='2' y='2' width='44' height='44' rx='12' fill='%232f58db'/%3E%3Cpath d='M11 13v22h6V13h6v22h5V13h6v22' stroke='white' stroke-width='4' fill='none'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:'Noto Music';font-weight:400;font-style:normal;src:url(data:font/woff2;base64,d09GMgABAAAAAARUAA0AAAAAB0wAAAQCAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGx4cOgZgAHgRCAqEUIQUCwoAATYCJAMQBCAFhCwHIBshBsjE4PGsnxcs0h6dlZImCyELOXsAXRz4ITQ+cT91AbQbYKTYlH7k3hqjudIiyaM8k6JwRgOHLcOrC9q7UAICgMNAbgGJS0jLhR0YMG5Nc9kaMYgGi693rhk7rBV8w7C6FvCtVSPawbeNHF4DvmVFr8UMJZMlYAFqHlVIWVP9cUg5ZBIDI0pTqJyGwnclKkoiuQJe09g26zCAbSOLiEgC1Ze6B+znYQck0pytMBadeRBeSYODfjCb36BUOxtvqwjI08GmAAXy1JGqlzNeBsw44FcS4zVN+zi7YQRE09BlrTQZUnvJAysp43hQ4Vdphkntausg2dlVdGL0OZ1Y/fhtZjLVMmSz5bJuft5BE6YYjWl5q3fr5pv4tNy1eWs3ri34jJtnNpOpz3Xzn2LKE447qJtvIVO3mbf1PsHNyy9OsVgKdlss+JVD3LwLRiOmbB1rIVPNZs55x4UjmHLUZWWvlcjT89Szdp7ngfnV60wm3fzTbgWWgssWfHTeCecTVzBlpW5+n9WrdfMvwmDewMxsLuUeMBqNuX/unbJn3r6p+03+f1l2d/299Y7+tf7osd3B2K0hQNRnH7vtkfB9974euSk9aoITXRYkjRccd3+U2PCKuCA1Nj1jXMbAqD4TyrL7dZMNGdlevn6Kq0+cj0GRPNM8nXu5c6uC4tOLErqN6aFs799PyM+SFKlke0Vx1sYx0wtyW3yjxJxBuY7ORQP63ndM6lEk8te5Hn2qPKZ5eSUkewif7vzj1pB+K8T7N7+woZcVXnVMcPdyVH6cPHDV8LLWE0XRserIuJSes+sgjdvZkhhvTR7jOTMm1Kk41lfs3pB4+Fkf+z9tuU+rrtq6/ufifNxDig+XQqNLOnzj00ZHJwxLrvDLPxCnNGVvrhgVsuC6JlgFq6D5vNYEq2AVrjt9O45RxIal0zZUdAn73a4L/RWKvAu59y118otfArz/n/1/KNtm0wbARqF7sLc8e+r/s///gm3D5cZphipEOWEA6jZkug9kkFwG7+GAyFtaRjEvwGOH+tDC3Er/GiKoGoKepL+GQmei19AIglHDwBlHvCwK3xKFNTZwRIDYmTsMNGIERqADwxECESJXWoNhaEIHRqgKAcPFVny9imFogAgFCUhDBlSMgIp0jKw1rIEPslG3eiRaUYVhyEcdhpVfo6IdPGQIMMAAP4SiPu8egf8GUhlFE9jLYwRQ5ig0YTiq+njdMaoOku3wAG3neXN8BcxkE6FAQSJCya2SqgmSGQsVHRi7O2jYN2pVvxogQwaPXDSiDnyv0kwMg4pm1NFUu8xojMQINO4khq+s6t6LDRRVe2kkqiGgBiraIKJ9NG7XEsMhoo0gePyJJNNJ2wAZBgAAAA==) format('woff2')}
@@ -26,7 +24,7 @@ header,nav,.brand,.switch,.steps,ol,li,.bpm,.actions,.bar,.pairHead,.listening,.
 header,.bar,.steps,.pairHead,.stat{justify-content:space-between}
 header{height:48px;gap:8px}.brand{font-size:22px;letter-spacing:.05em;font-weight:800;gap:11px;white-space:nowrap}
 .logo{width:42px;height:42px;transform:rotate(-8deg)}
-nav{gap:22px;font-size:15px}#history{color:#454853;padding-right:0}
+nav{gap:22px;font-size:15px}
 .switch{gap:2px;padding:4px;background:#edece5;border-radius:25px}
 .switch button{border-radius:22px;min-height:36px;padding:0 15px;font-size:14px;font-weight:550;color:var(--dim);gap:5px}
 .switch .ic{width:18px;height:18px}.switch [aria-pressed=true]{color:var(--blue);background:#fff;box-shadow:0 1px 4px #14265914}
@@ -52,7 +50,7 @@ li .ic{width:17px;height:17px}.now{color:var(--blue)}.now b{background:var(--blu
 .mainbtn,.secondary{border-radius:15px;padding:0 28px;height:56px;min-width:218px;font-size:18px;font-weight:650;gap:11px}
 .mainbtn{color:#fff;background:var(--blue);box-shadow:0 3px 0 #173da8}.mainbtn:active{box-shadow:0 1px 0 #173da8}
 .mainbtn .ic{width:23px;height:23px}.secondary{color:#383e4e;border:1px solid #dadbd9;box-shadow:0 2px 0 #1529470a;min-width:160px;font-size:16px;height:55px}
-@media(hover:hover){.mainbtn:hover{background:#1f46c4}.secondary:hover,.small:hover,#history:hover,#quit:hover{color:var(--blue);background:#f4f6ff}}
+@media(hover:hover){.mainbtn:hover{background:#1f46c4}.secondary:hover,.small:hover,#quit:hover{color:var(--blue);background:#f4f6ff}}
 #foot{margin-top:18px;text-align:center;color:var(--dim);font-size:13px}#foot:empty{margin:0}
 #status{color:var(--blue);font-weight:600}#quit{color:var(--dim)}
 .compact #hero{min-height:0;padding:21px 4px 20px}
@@ -111,7 +109,7 @@ main{padding-top:15px;padding-bottom:12px}#hero{min-height:clamp(168px,27svh,212
 }
 @media(max-width:600px){
 main{width:93%;padding:16px 0}header{height:41px;padding:0 3px}.brand{font-size:17px;letter-spacing:0;gap:6px}.logo{width:33px;height:33px}
-nav{gap:8px;font-size:13px}.switch{gap:0;padding:3px}.switch button{font-size:13px;min-height:32px;padding:0 9px}.switch .ic{display:none}#history{padding:0 3px}#history span{display:none}
+nav{gap:8px;font-size:13px}.switch{gap:0;padding:3px}.switch button{font-size:13px;min-height:32px;padding:0 9px}.switch .ic{display:none}
 #hero{min-height:167px;padding:20px 3px 12px}.eyebrow{font-size:12px;gap:6px;letter-spacing:.04em}.intro{max-width:100%;width:100%;margin:0}
 h1{font-size:clamp(29px,7.7vw,37px);margin:6px 0 13px}#lead{font-size:14px;line-height:1.6;max-width:66%}
 .cat{width:42%;right:-1%;bottom:22%}.compact .cat{display:none}.compact #hero{padding:18px 4px 13px}
@@ -146,13 +144,41 @@ body:not(.compact) .brand{margin-right:auto;margin-left:12px;border-left:1px sol
 @media(max-width:685px){#backReading span{display:none}#backReading{min-width:36px;justify-content:center;background:#eeede5;border-radius:12px;min-height:38px}#backReading .ic{width:21px}body:not(.compact) .brand{margin-left:0;padding-left:0;border:none}}
 @media(max-width:420px){body:not(.compact) .brand .logo{display:none}#settings{gap:5px}}
 @media(max-width:370px){.brand{font-size:15px}#session{font-size:12px}}
+#history{
+ flex:none;gap:8px;min-height:46px;padding:0 18px;
+ font-size:16px;font-weight:650;white-space:nowrap;color:white;background:#304fc0;
+ border-radius:24px;box-shadow:0 2px 0 #203a99
+}
+@media(hover:hover){#history:hover{background:#253fa6}}
+#history:active{box-shadow:none;transform:translateY(1px)}
+@media(max-width:820px){
+ #settings{gap:10px}
+ .switch button{padding-inline:11px}
+}
+@media(max-width:720px){
+ #settings .switch .ic{display:none}
+}
+@media(max-width:600px){
+ #history{font-size:14px;min-height:44px;padding:0 12px;gap:5px}
+ #history .ic{width:18px;height:18px}
+ #settings{gap:6px}
+ .switch button{padding-inline:8px}
+}
+@media(max-width:450px){body:not(.compact) .brand .logo{display:none}}
+@media(max-width:385px){
+ #history .ic{display:none}
+ #history{padding-inline:9px}
+ #settings{gap:5px}
+ header{gap:5px;padding-inline:0}
+ .switch button{padding-inline:6px}
+}
 </style>
 </head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6"/></symbol>
 <symbol id="keys" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M9 4v16m6-16v16M8 5v8h2V5m4 0v8h2V5"/></symbol>
-<symbol id="records" viewBox="0 0 24 24"><path d="M4 8a9 9 0 1 1-.3 7M3 4v5h5M12 7v5l3 2"/></symbol>
+<symbol id="records" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><path d="M7.5 16.5v-5M12 16.5v-9M16.5 16.5v-7"/></symbol>
 <symbol id="tempo" viewBox="0 0 24 24"><path d="m3 20 5-17h6l5 17H3Zm6-4L21 2m-6 3 3.5 3M5 16h13"/></symbol>
 <symbol id="play" viewBox="0 0 24 24"><path d="M7 4 20 12 7 20Z" stroke-width="2.5"/></symbol>
 <symbol id="right" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
@@ -168,7 +194,7 @@ body:not(.compact) .brand{margin-right:auto;margin-left:12px;border-left:1px sol
   <div class="brand"><svg viewBox="0 0 48 48" class="logo" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="13" fill="#305ce2"/><rect x="10" y="11" width="28" height="26" rx="3" fill="#fff"/><path d="M19 10v27m10-27v27" stroke="#305ce2" stroke-width="1.8"/><path d="M19 9v16m10-16v16" stroke="#305ce2" stroke-width="5" stroke-linecap="round"/></svg>视奏练习室</div>
   <nav id="settings">
    <div class="switch" role="group" aria-label="选择弹奏方式"><button id="piano" aria-pressed="true"><svg class="ic"><use href="#mic"/></svg>真琴</button><button id="screen" aria-pressed="false"><svg class="ic"><use href="#keys"/></svg>屏幕</button></div>
-   <button id="history" aria-label="练习记录"><svg class="ic"><use href="#records"/></svg><span>练习记录</span></button>
+   <button id="history" aria-haspopup="dialog" aria-controls="studioProgress"><svg class="ic" aria-hidden="true"><use href="#records"/></svg>练习进度</button>
   </nav>
   <nav id="session" hidden><span id="status"></span><button id="quit"><svg class="ic"><use href="#close"/></svg><span>结束练习</span></button></nav>
 </header>
@@ -239,7 +265,7 @@ body:not(.compact) .brand{margin-right:auto;margin-left:12px;border-left:1px sol
 </article>
 <div id="foot"></div>
 </main>
-<dialog aria-labelledby="logtitle"><div class="bar"><h2 id="logtitle">练习记录</h2><button id="dismiss" aria-label="关闭"><svg class="ic"><use href="#close"/></svg></button></div><div id="log"></div></dialog>
+<dialog id="studioProgress" aria-labelledby="logtitle"><div class="bar"><h2 id="logtitle">练习进度</h2><button id="dismiss" aria-label="关闭"><svg class="ic"><use href="#close"/></svg></button></div><div id="log"></div></dialog>
 <script>
 // 单音听琴。复用正式版的起音与基音识别，音频只在此页面的内存中处理。
 (() => {
@@ -507,7 +533,6 @@ function linkedMode(){
     const savedMode=localStorage.getItem('piano.input.v1');
     if(savedMode==='screen'||savedMode==='piano')return savedMode;
   }catch{}
-  if(['?pair=qr','?pair=qr&v=5'].includes(url?.search))return Math.min(window.innerWidth,window.innerHeight)<=540?'screen':'piano';
   return null;
 }
 let mode=linkedMode()||db.input,view='home',demo=false,lesson,run,stage=0,pass=0,trials=[],lastInput=-Infinity;
@@ -708,7 +733,7 @@ function home(){
   $('#watch').onclick=()=>{demo=true;lesson=nextLesson();begin(0)};
 }
 function setMode(input){
-  window.PianoSync?.preferInput?.(input);
+  try{localStorage.setItem('piano.input.v1',input)}catch{}
   if(input===mode)return;
   mode=input;db.input=mode;store();
   try{window.history.replaceState(null,'',mode==='piano'?'#mic':'#screen')}catch{}
@@ -984,7 +1009,6 @@ function saveRound(){
     aim:summaryFocus(focus),before:before.notes,after:post.notes,from:before.steady,to:post.steady,transfer:transferable.ok,
     seconds:Math.round(lesson.ms/1000)};
   lesson.record=entry;list.unshift(entry);list.splice(80);store();
-  if(memory)window.PianoSync?.edited();
 }
 function result(){
   framePage('result',3);
@@ -1032,7 +1056,7 @@ function history(){
       box.append(item);
     }
   }
-  box.innerHTML+='<p>统计今天最近 5 分钟内的完整组，只累计弹奏时长。提示和纠错不算首次找对。相邻两音的间隔偏差在 0.27 拍以内算合拍，屏幕两拍音另需按住至少 1.65 拍。这些是试练目标。真琴只测起音。</p><p>两种方式各自保存最近 80 组。点首页的「同步」，可同时同步视奏和识谱记录。</p>';
+  box.innerHTML+='<p>统计今天最近 5 分钟内的完整组，只累计弹奏时长。提示和纠错不算首次找对。相邻两音的间隔偏差在 0.27 拍以内算合拍，屏幕两拍音另需按住至少 1.65 拍。这些是试练目标。真琴只测起音。</p><p>真琴和屏幕的成绩分开保存，每种方式在当前浏览器里保留最近 80 组。</p>';
   $('dialog').showModal()
 }
 $('#history').onclick=history;$('#dismiss').onclick=()=>$('dialog').close();
@@ -1062,15 +1086,6 @@ window.addEventListener('resize',()=>{
   else if(view==='diagnosis')el.outerHTML=score(lesson.xs,{focus:lesson.focus.j});
   else if(view==='result')el.outerHTML=score(lesson.ys,{focus:assessed().j});
 });
-window.pianoSyncAdapter={
-  input(){return mode},
-  busy(){return view!=='home'&&view!=='result'},
-  apply(changed){
-    if(!changed.studio)return;
-    const incoming=JSON.parse(localStorage.getItem(storage));
-    if(incoming){db=incoming;if(view==='home')home()}
-  }
-};
 home();
 })();
 
