@@ -256,6 +256,20 @@ body:not(.compact) .brand{margin-right:auto;margin-left:12px;border-left:1px sol
  #trends .period{margin:10px 0}.trendName b{font-size:16px}.trendChange{font-size:13px}
  .trendPlot{max-width:355px;margin:auto}
 }
+#trends .readingStage{font-size:14px;line-height:1.55;border:1px solid #dfe4f6;background:#f3f6ff;border-radius:15px;padding:11px 15px;margin:0 0 12px}
+#trends .levelHead{display:flex;align-items:center;justify-content:space-between;gap:5px 12px;flex-wrap:wrap}
+#trends .levelHead strong{font-size:16px;color:#1d3f92}
+#trends .levelText{color:#394766}
+#trends .levelMeter{display:flex;gap:4px;width:100%;margin:7px 0 8px}
+#trends .levelMeter i{height:6px;flex:1;border-radius:4px;background:#dfe4f2}
+#trends .levelMeter .reached{background:#5366cc}
+#trends .levelMeter .newWidth{background:#198262}
+#trends .levelMeter .trying{background:#ef9652}
+#trends .levelFoot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#trends .levelFoot b{color:#243670}
+#trends .swapScale{background:white;color:#2248ae;border:1px solid #d5dffb;font-size:14px;font-weight:610;min-height:44px;flex:none;border-radius:12px;box-shadow:none;padding:6px 12px}
+#trends .swapScale[hidden]{display:none!important}
+@media(max-width:540px){#trends .levelFoot{align-items:flex-start;flex-direction:column;gap:6px}#trends .readingStage{padding:10px 12px}#trends .levelHead{gap:2px}}
 /* trend-style-end */
 </style>
 </head>
@@ -715,7 +729,7 @@ const through=()=>daily&&!demo&&stage!==1;
 function backToReading(){
   const url=window.location;
   const base=url?.protocol==='file:'?(url.pathname.endsWith('/studio.html')?'./index.html':'./钢琴识谱练习.html'):'./';
-  return base+(daily?'?daily=1&v=trend1':'?v=trend1')+(mode==='piano'?'#mic':'#screen');
+  return base+(daily?'?daily=1&v=level1':'?v=level1')+(mode==='piano'?'#mic':'#screen');
 }
 const icon=id=>`<svg class="ic" aria-hidden="true"><use href="#${id}"/></svg>`;
 const stripe=`<svg viewBox="0 0 166 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 10Q73-3 162 6Q97 5 32 13" stroke="currentColor" stroke-linecap="round" stroke-width="3" fill="none"/></svg>`;
@@ -1591,6 +1605,74 @@ function archiveHands(studio,input,removed){
     }
   }
 }
+// 只比较题目构成相同的完整短测。没有日期和难度的历史成绩保留在原始曲线。
+function middleValue(xs){
+  const sorted=xs.slice().sort((a,b)=>a-b),n=sorted.length;
+  return n?(sorted[(n-1)>>1]+sorted[n>>1])/2:null;
+}
+function checkTimed(a){return a.ok&&Number.isFinite(a.ms)&&a.ms>=100}
+function completeCheck(test){
+  if(!test?.complete||!Array.isArray(test.keys)||!Array.isArray(test.attempts))return null;
+  const {keys,attempts}=test;
+  if(keys.length!==4||attempts.length!==8||!keys.every(k=>/^[GF]\/(?:[0-9]|1[0-4])\/$/.test(k))||
+     new Set(keys.map(k=>k.split('/')[1])).size!==4||!attempts.every(a=>typeof a?.ok==='boolean')||
+     !keys.every(k=>attempts.filter(a=>a.key===k).length===2))return null;
+  return {keys:[...keys].sort(),attempts};
+}
+function checkKeyName(key){
+  const i=Number(key.split('/')[1]);
+  return i===7?(key[0]==='G'?'高音谱中央 C':'低音谱中央 C'):'CDEFGAB'[i%7]+(3+Math.floor(i/7));
+}
+function readingLevel(dates,input,reading){
+  const at=d=>reading?.days?.[d]?.readingTrend?.[input];
+  const size=x=>Number.isInteger(x)&&x>=2&&x<=15?x:0;
+  const tried=Math.max(0,...dates.map(d=>size(at(d)?.attemptWidth)));
+  let start=0,best=0;
+  for(const d of Object.keys(reading?.days||{}).sort()){
+    if(d>dates.at(-1))continue;
+    const width=size(at(d)?.passedWidth);
+    if(!width)continue;
+    if(d<dates[0]||!start)start=Math.max(start,width);
+    best=Math.max(best,width);
+  }
+  const checks=dates.map((date,i)=>({date,i,check:completeCheck(at(date)?.check)})).filter(r=>r.check);
+  const keys=checks.at(-1)?.check.keys||[];
+  const speed=[],accuracy=[];
+  for(const {i,date,check} of checks){
+    if(check.keys.join(',')!==keys.join(','))continue;
+    const pitch=check.attempts.filter(a=>a.ok).length;
+    accuracy.push({date,i,n:8,pitch,value:100*pitch/8});
+    const times=check.attempts.filter(checkTimed);
+    const byNote=keys.map(k=>middleValue(times.filter(t=>t.key===k).map(t=>t.ms)));
+    // 只剩容易音的用时会虚高。四音都测到才绘点，每个谱位权重相同。
+    if(byNote.every(t=>t!=null))speed.push({date,i,n:times.length,value:byNote.reduce((a,b)=>a+b,0)/4000});
+  }
+  const count=accuracy.length,batch=Math.min(3,Math.floor(count/2));
+  const average=xs=>xs.reduce((s,x)=>s+x.value,0)/xs.length;
+  // 用相同的首尾日期批次比较用时与正确率；不能拿另外几天的较快成绩补缺。
+  function compare(points){
+    if(batch<2)return null;
+    const side=days=>points.filter(p=>days.some(d=>d.date===p.date));
+    const first=side(accuracy.slice(0,batch)),last=side(accuracy.slice(-batch));
+    if(first.length!==batch||last.length!==batch)return null;
+    return {from:average(first),to:average(last)};
+  }
+  const pace=compare(speed),hits=compare(accuracy);
+  let note;
+  if(!count)note=reading?.fixedNotes?.[input]?'这段时间还没有完整短测。日常题难度会变，暂不判断进退。':
+    '学会 4 个不同琴键后，日课会先用相同的 4 个音短测。日常题难度会变，暂不判断进退。';
+  else if(!hits)note='已测 '+count+' 天。还需 '+(4-count)+' 天才能比较，先看每天的记录。';
+  else if(!pace)note='有些天没测齐 4 个音的独立用时，只比较准确率。';
+  else{
+    const delta=pace.from-pace.to,acc=hits.to-hits.from;
+    const faster=delta>=.05,slower=delta<=-.05;
+    if(faster&&acc<0||slower&&acc>0)note=faster?'用时变短，但错得更多。先求准，再提速。':'答得更准，但用时变长。先保持准确率。';
+    else if(faster||acc>0)note=faster?(acc>0?'同样的音，认得更快也更准。':'同样的音，准确率持平，反应更快。'):'同样的音，准确率提高，用时接近。';
+    else if(acc<0||slower)note=acc<0?'同难度准确率有所下降，再看接下来几次。':'同难度用时有所增加，再看接下来几次。';
+    else note='固定短测的速度和准确率保持稳定。';
+  }
+  return {keys,count,batch,pace,hits,speed,accuracy,note,tried,best,start};
+}
 function practiceCurves(date,n,input,reading,studio){
   const dates=trendWindow(date,n), chosen=new Set(dates);
   const curves=[
@@ -1639,18 +1721,20 @@ function drawPracticeTrends(root,date,input,reading,studio,advice){
   const plotW=320,x0=40,x1=301,y0=12,y1=80;
   const num=(c,x)=>Number(x.toFixed(c.speed?2:1));
   const value=(c,x)=>num(c,x)+(c.speed?' 秒':'%');
-  const summary=(c,p)=>short(p.date)+' · '+(c.speed?p.n+' 次 · 中位 '+value(c,p.value):
+  const summary=(c,p)=>short(p.date)+' · '+(c.speed?p.n+' 次 · '+(c.fixed?'四音平均 ':'中位 ')+value(c,p.value):
     c.bpm?'找准 '+p.pitch+'/'+(7*p.n)+' · 合拍 '+p.beat+'/'+(6*p.n)+' · '+value(c,p.value):
       '独立答对 '+p.pitch+'/'+p.n+' · '+value(c,p.value));
   function card(c,index,dates){
     const a=c.points,first=a[0],last=a.at(-1);
+    const change=c.fixed?c.pair:a.length>1?{from:first.value,to:last.value}:null;
     let badge='',tone='';
-    if(a.length>1){
-      const delta=num(c,(num(c,last.value)-num(c,first.value))*(c.speed?-1:1));
-      tone=delta>0?'up':delta<0?'down':'';
+    if(c.raw)badge=a.length?'难度混合':'';
+    else if(change){
+      const delta=num(c,(num(c,change.to)-num(c,change.from))*(c.speed?-1:1));
+      tone=c.caution?'':delta>0?'up':delta<0?'down':'';
       badge=!delta?'持平':c.speed?(delta>0?'快 ':'慢 ')+Math.abs(delta)+' 秒':
         (delta>0?'+':'−')+Math.abs(delta)+' 个百分点';
-    }else if(last)badge='已记录 1 天';
+    }else if(last)badge='已记录 '+a.length+' 天';
     const start='<section class="trendBox" style="--trace:'+c.color+'"><div class="trendName"><b>'+c.title+
       '</b>'+(badge?'<span class="trendChange '+tone+'">'+badge+'</span>':'')+'</div>';
     if(!last)return start+'<div class="trendEmpty">'+c.empty+'</div></section>';
@@ -1670,18 +1754,20 @@ function drawPracticeTrends(root,date,input,reading,studio,advice){
     const dots=a.map(p=>'<circle cx="'+x(p.i)+'" cy="'+y(p.value)+'" r="'+(dates.length>7?2.7:3.8)+'" fill="currentColor" stroke="white" stroke-width="1"/>').join('');
     c.coords=a.map(p=>[x(p.i),y(p.value)]);
     const focus='<circle class="cursorDot" cx="'+x(last.i)+'" cy="'+y(last.value)+'" r="5.1" fill="white" stroke="currentColor" stroke-width="3"/>';
-    const old=a.length>1?'<small>'+value(c,first.value)+' →</small>':'';
-    return start+'<div class="trendValue">'+old+value(c,last.value)+'<em>'+(c.bpm?c.bpm+' BPM':c.speed?'越短越好':'首次独立')+'</em></div>'+
+    const old=change&&!c.raw?'<small>'+value(c,change.from)+' →</small>':'';
+    return start+'<div class="trendValue">'+old+value(c,c.fixed&&change?change.to:last.value)+'<em>'+(c.bpm?c.bpm+' BPM':c.raw||!change?'最近一次':c.fixed?'首尾各 '+c.days+' 天':'首末练习日')+'</em></div>'+
       '<div role="slider" class="trendPlot" tabindex="0" data-curve="'+index+'" aria-label="'+c.title+'，查看各练习日" aria-valuemin="1" aria-valuemax="'+a.length+'" aria-valuenow="'+a.length+'" aria-valuetext="'+summary(c,last)+'">'+
       '<svg viewBox="0 0 '+plotW+' 110" aria-hidden="true" style="color:var(--trace)">'+ticks+axis+line+dots+focus+'</svg></div>'+
       '<div class="trendStat">'+summary(c,last)+'</div></section>';
   }
   root.innerHTML='<div class="period"><div class="dates"></div><div class="switch" role="group" aria-label="趋势时间范围">'+
     '<button type="button" data-span="7">近 7 天</button><button type="button" data-span="30">近 30 天</button></div></div>'+
-    '<div class="trendGrid"></div><div class="method"></div><div class="trendPlan"><strong>下一组怎么练</strong></div>'+
+    '<div class="readingStage"><div class="levelHead"></div><div class="levelMeter" aria-hidden="true"></div><div class="levelFoot"><div class="levelText"></div><button type="button" class="swapScale" hidden>看日常练习</button></div></div><div class="trendGrid"></div><div class="method"></div><div class="trendPlan"><strong>下一组怎么练</strong></div>'+
     '<details><summary>这些数字怎么算？</summary>'+
-    '<p>包含今天。箭头比较所选时段内首个和最后一个有记录的练习日。缺练日期留空，虚线仅连接前后两次记录。准确率从 80% 到 90%，表示提高 10 个百分点。只有一天时显示起点。</p>'+
-    '<p>用时取当天独立答对的有效换键中位数，越快越靠上。排除示范、提示、首题和同键重弹。旧用时没有日期，从新版起按天记录。准确率按单音找键第一次独立答对的题数除以总题数，提示后答对也计入总题数。不同题目的难度可能变化。</p>'+
+    '<p>难度看实际练过和通过的最大混练音数。蓝色表示之前已通过，绿色表示新增，橙色表示本期挑战过但还没通过。通过要满足原课程的准确、速度与辨认要求。旧记录缺少当时的难度，不倒推历史。</p>'+
+    '<p>固定短测每天一次。热身后，同样的 4 个键和谱号各测 2 次，顺序打乱。准确率按 8 次首次独立答对的比例计算。用时只计有效的独立正确回答，先在每个音内取中位数，然后四音等权平均。任何一个音当天缺少有效用时，速度就留空。</p>'+
+    '<p>曲线按天绘制，虚线跨过没有记录的日期。固定短测至少 4 个完整练习日才比较首尾两批平均值，每批 2 天，满 6 天后每批 3 天。两批须完整测到用时才比较速度。相差小于 0.05 秒时，文字提示按用时接近处理。短测只代表这 4 个音。</p>'+
+    '<p>日常用时是跟练中有效换键的中位数。日常准确率是单音找键首次独立答对的比例。题目会变化，这两条原始曲线只展示日常表现。两种练习分开记分。短测不直接升级或降级。</p>'+
     '<p>左右手各看分手新谱首遍，每组有 7 处落键、6 个间隔。把找准和合拍的处数相加，除以总共 13 处，同日多组一起算。每只手以最近有效记录的速度、手位范围、入口和计分版本为准。旧版分手记录归左手，合手、演示、拆练、熟谱、收音不清都不混算。</p>'+
     '<p>真琴和屏幕分开统计。切换天数只改变图表，日课由实际练习记录安排。样本很少时，一次成绩变化不能说明已经练稳。</p></details>';
   const box=root.querySelector('.trendPlan');
@@ -1692,12 +1778,36 @@ function drawPracticeTrends(root,date,input,reading,studio,advice){
   }
   box.hidden=!advice.some(a=>a[1]);
   const buttons=root.querySelectorAll('[data-span]');
+  let showDaily=false,period=7;
+  const toggle=root.querySelector('.swapScale');
+  toggle.onclick=()=>{showDaily=!showDaily;display(period)};
   function display(n){
+    period=n;
     for(const b of buttons)b.setAttribute('aria-pressed',String(+b.dataset.span===n));
     const {curves,dates}=practiceCurves(date,n,input,reading,studio);
+    const level=readingLevel(dates,input,reading);
+    const {best,tried,start,count,keys,batch,pace,hits}=level;
+    const fixed=!!count&&!showDaily;
+    toggle.hidden=!count;
+    toggle.textContent=fixed?'看日常练习':'看固定短测';
+    const passed=best?(start<best?start+' → ':'')+best+' 音':'待记录';
+    root.querySelector('.levelHead').innerHTML='<strong>混练已通过　'+passed+'</strong>'+
+      (tried?'<span>本期最高挑战　'+tried+' 音</span>':'');
+    const meter=root.querySelector('.levelMeter');
+    meter.innerHTML=Array.from({length:14},(_,j)=>'<i class="'+(j+2<=start?'reached':j+2<=best?'newWidth':j+2<=tried?'trying':'')+'"></i>').join('');
+    meter.style.display=best||tried?'flex':'none';
+    const topic=fixed?'固定短测 · '+keys.map(checkKeyName).join('、'):'日常练习 · 难度随课程变化';
+    const note=fixed||!count?level.note:'题目变难时，原始成绩可能下降。请用固定短测比较进步。';
+    root.querySelector('.levelText').innerHTML='<b>'+topic+'</b><br>'+note;
+    if(fixed){
+      const caution=hits&&hits.to<hits.from;
+      Object.assign(curves[0],{title:'同难度用时',fixed:true,days:batch,pair:pace,points:level.speed,caution,
+        empty:'需要 4 个音各有一次独立正确的有效计时，才能画出当天用时。'});
+      Object.assign(curves[1],{title:'同难度准确率',fixed:true,days:batch,pair:hits,points:level.accuracy});
+    }else{curves[0].raw=curves[1].raw=true}
     root.querySelector('.dates').innerHTML='<b>'+label+'趋势</b>'+span(dates[0],dates.at(-1));
     root.querySelector('.trendGrid').innerHTML=curves.map((c,i)=>card(c,i,dates)).join('');
-    root.querySelector('.method').textContent=(curves.some(c=>c.points.length)?'比较首末练习日。点按曲线看当天明细。':'这个时段还没有可用成绩。')+
+    root.querySelector('.method').textContent=(curves.some(c=>c.points.length)?'点按曲线看当天明细。左右手视奏比较同条件的首末练习日。':'这个时段还没有可用成绩。')+
       (curves.some(c=>c.excluded)?'视奏已分开不同速度和练法。':'');
     for(const el of root.querySelectorAll('[data-curve]')){
       const c=curves[+el.dataset.curve],end=c.points.length-1;
