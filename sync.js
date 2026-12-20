@@ -311,7 +311,13 @@ async function api(op,token,extra={}){
   }finally{clearTimeout(timer)}
 }
 const alphabet='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-const cleanCode=s=>s.toUpperCase().replace(/[\s-]/g,'');
+const cleanCode=s=>s.normalize('NFKC').toUpperCase().replace(/[\s\u200B\u2010-\u2015-]/g,'');
+function validateCode(raw){
+  const code=cleanCode(raw);
+  if(code.length!==12||[...code].some(c=>!alphabet.includes(c)))error('请输入 12 位配对码，字母不分大小写。');
+  if(code===invitation?.code)error('这是本机的配对码，请输入另一台设备显示的码。');
+  return code;
+}
 let invitation;
 async function offer(){
   const code=Array.from(random(12),n=>alphabet[n%32]).join('');
@@ -327,34 +333,52 @@ function revoke(){
   invitation=null;
   api('cancel',token,{ticket}).catch(()=>{});
 }
-async function connect(code){
-  if(meta())error('这台设备已连接。');
-  backup();
-  let secret,ack;
-  if(code!==undefined){
-    code=cleanCode(code);
-    if(code.length!==12||[...code].some(c=>!alphabet.includes(c)))error('请输入 12 位配对码，字母不分大小写。');
-    const {token,key}=await credentials('pair:'+code);
-    const res=await api('claim',token);
-    ({secret,ack}=await openPacket(res.envelope,key));
-    if(!/^[a-f0-9]{32}$/.test(ack))error('配对码无效。');
-    if(!/^[a-f0-9]{64}$/.test(secret))error('配对码无效。');
-  }else secret=hex(random(32));
+const attemptKey='piano.sync.join-attempt.v1';
+async function profileOf(secret){
   const {token}=await credentials(secret);
-  if(meta())error('这台设备已连接。');
-  // A disconnected browser may rejoin the same profile. Reuse its baseline
-  // without retaining any credentials that could access that profile.
-  const last=read('piano.sync.previous');
-  const prior=last&&last.profile===(await credentials('previous:'+token)).token;
-  write(metaKey,prior?{secret,ack,base:last.base,version:last.version}:{secret,ack,base:null,version:0,create:code===undefined});
-  await sync();
+  return (await credentials('previous:'+token)).token;
+}
+async function connect(code,confirmed=false){
+  let old=meta();
+  if(code===undefined){
+    if(old)error('这台设备已开启同步。');
+    backup();
+    write(metaKey,{secret:hex(random(32)),base:null,version:0,create:true});
+    return sync();
+  }
+  code=validateCode(code);
+  if(old&&!confirmed)error('本机已开启同步，请确认后再合并。');
+  if(adapter.busy())error('请先完成当前练习，再输入配对码。');
+  if(old&&dirty(old)){
+    await sync();
+    old=meta();
+    if(!old||dirty(old)||deferred)error('本机还有待同步记录，请稍后再试。');
+  }
+  backup();
+  const {token,key}=await credentials('pair:'+code);
+  const res=await api('claim',token);
+  const {secret,ack}=await openPacket(res.envelope,key);
+  if(!/^[a-f0-9]{32}$/.test(ack)||!/^[a-f0-9]{64}$/.test(secret))error('配对码无效。');
+  const profile=await profileOf(secret);
+  const last=read('piano.sync.previous'),attempt=read(attemptKey);
+  const prior=old?.secret===secret?old:last?.profile===profile?last:null;
+  const state={secret,ack,base:prior?.base||null,version:prior?.version||0};
+  if(attempt?.profile===profile)state.pending=attempt.pending;
+  const previous=old&&old.secret!==secret&&old.base?
+    {profile:await profileOf(old.secret),base:old.base,version:old.version}:null;
+  // Leave the original connection active until the new profile confirms
+  // the merge. A retry after a lost response can verify the write receipt.
+  const join={from:old?.secret,state,profile,previous};
+  await reconcile(join);
+  if(!join.done)error('配对还未完成，请在另一台设备上重新生成配对码。');
+  revoke();
+  localStorage.removeItem(attemptKey);
 }
 async function disconnect(){
   const state=meta();
   if(!state)return;
   revoke();
-  const {token}=await credentials(state.secret);
-  const profile=(await credentials('previous:'+token)).token;
+  const profile=await profileOf(state.secret);
   if(state.base)write('piano.sync.previous',{profile,base:state.base,version:state.version});
   localStorage.removeItem(metaKey);
 }
@@ -364,9 +388,11 @@ async function disconnect(){
 // Keep the local side of the merge until its receipt is acknowledged.
 const dirty=m=>!m.base||m.pending||m.ack||stamp()!==m.base.at;
 let deferred=false;
-async function sync(){
+async function sync(){return reconcile(null)}
+async function reconcile(join){
+  const current=()=>join?(meta()?.secret===join.from?join.state:null):meta();
   for(let attempt=0;attempt<5;attempt++){
-    const m=meta();
+    const m=current();
     if(!m)return;
     const {token,key}=await credentials(m.secret);
     let base=m.base,version=m.version,remote=base;
@@ -374,7 +400,7 @@ async function sync(){
     if(m.pending||(!m.create&&(!dirty(m)||!base||ack))){
       const cloud=await api('read',token,{version});
       if(!Number.isSafeInteger(cloud.version)||(!cloud.version&&!m.create)||cloud.version<version)error('云端存档暂不可用，已保留本机记录。');
-      if(invitation&&cloud.receipts.includes(invitation.ack))invitation.paired=true;
+      if(!join&&invitation&&cloud.receipts.includes(invitation.ack))invitation.paired=true;
       if(ack&&cloud.receipts.includes(ack))ack=null;
       if(cloud.version===version&&!dirty(m)){
         if(meta()?.secret===m.secret)write(metaKey,{...m,when:Date.now()});
@@ -389,7 +415,7 @@ async function sync(){
       }
       if(m.pending&&cloud.receipts.includes(m.pending.id))base=m.pending.local;
     }
-    if(meta()?.secret!==m.secret)return;
+    if(current()?.secret!==m.secret)return;
     const local=snapshot();
     const hasChanges=!base||local.at!==base.at;
     let agreed;
@@ -404,25 +430,31 @@ async function sync(){
     if(mustSave||ack){
       mustSave=true;
       const id=ack||hex(random(16)),packet=await seal(agreed,key);
-      if(meta()?.secret!==m.secret)return;
-      write(metaKey,{...m,pending:{id,local}});
+      if(current()?.secret!==m.secret)return;
+      const pending={id,local};
+      if(join){
+        write(attemptKey,{profile:join.profile,pending});
+        join.state={...m,pending};
+      }else write(metaKey,{...m,pending});
       const saved=await api('save',token,{version,id,packet});
       if(saved.stale||saved.duplicate)continue;
       if(saved.version!==version+1)error('云端尚未确认这次保存，请稍后重试。');
       version=saved.version;
     }
-    if(meta()?.secret!==m.secret)return;
+    if(current()?.secret!==m.secret)return;
     if(stamp()!==local.at){
       // More answers arrived while saving. Keep them on screen and use the
       // acknowledged snapshot as the next base, or reconcile via its receipt.
-      if(mustSave&&!incoming){
+      if(!join&&mustSave&&!incoming){
         write(metaKey,{secret:m.secret,base:agreed,version,when:Date.now()});
         queue(200);return;
       }
       continue;
     }
     if(incoming&&adapter.busy()){deferred=true;return}
+    if(join?.previous)write('piano.sync.previous',join.previous);
     commit(m,local,agreed,version);
+    if(join)join.done=true;
     deferred=false;return;
   }
   error('两台设备正在同时保存，稍后会自动重试。');
@@ -462,11 +494,11 @@ async function run(action,done){
     checked=true;
     if(invitation?.paired&&!deferred){
       invitation=null;
-      complete('配对成功。两台设备上的记录已合并。');
+      paired(true);
     }else done?.();
   }catch(e){
     failed=true;message=describe(e);
-    try{if(box.open&&meta()&&(!$('#pWhen')&&!invitation))render()}catch{}
+    try{if(box.open&&meta()&&$('#pCreate')&&!invitation)render()}catch{}
   }finally{
     running=false;
     paint();
@@ -474,7 +506,7 @@ async function run(action,done){
   }
 }
 async function auto(){
-  try{if(!meta())return}catch{return}
+  try{if(!meta()||(box.open&&input.value))return}catch{return}
   if(running){again=true;return}
   await run(sync);
 }
@@ -501,8 +533,24 @@ style.textContent=`
 #pBox button.psClose{background:transparent;position:absolute;top:14px;right:10px;width:44px;color:#5c606c;margin:0}
 #pBox button:disabled{opacity:.62}
 #pBox input,#pBox output{display:block;text-align:center;width:100%;padding:13px 4px;border-radius:12px;font:bold clamp(19px,5vw,26px)/1.4 ui-monospace,monospace;letter-spacing:.04em;background:#f1f4ff;color:#2346aa;border:1px solid #d5dff8;user-select:text;-webkit-user-select:text;text-transform:uppercase}
-#pBox input:focus{outline:2px solid #335dee}
-#pBox input::placeholder{color:#9198b0;font-weight:400;font-size:17px}
+#pBox #pForm{margin:0}
+#pBox #pForm label{display:block;font-size:15px;font-weight:620;margin:0 0 7px;cursor:text}
+#pBox input{appearance:none;-webkit-appearance:none;background:white;border:1.5px solid #879eda;caret-color:#1d3f9c;min-height:54px;touch-action:manipulation}
+#pBox input:focus{outline:2px solid #335dee;outline-offset:1px}
+#pBox input::placeholder{color:#6f7689;font-weight:400;font-size:17px}
+#pBox #pConfirm{margin:12px 0 0;font-size:14px;color:#8b441f}
+#pBox #pOptions:not(:empty){border-top:1px solid #e6e3db;margin-top:18px;padding-top:5px}
+#pBox #pWhen{margin:0 0 12px;font-size:14px}
+#pBox #pIntro:not(:empty){margin-bottom:14px}
+#pBox .psRow{display:flex;gap:10px}
+#pBox .psRow button{font-size:14px;margin-top:4px}
+#pBox button.psLink{padding:6px;margin-top:5px}
+#pBox #pExpiry{margin-top:8px}
+#pBox #pIntro output{padding-block:10px}
+#pBox #pIntro button{margin-top:2px}
+#pBox #pOptions a{display:block;margin:12px 0}
+#pBox{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media(max-height:600px){#pBox{padding-block:14px}#pBox h2{margin-bottom:8px}}
 #pBox #pStatus{margin:12px 0 0;color:#147359;font-size:14px}
 #pBox #pStatus:empty{display:none}
 #pBox #pStatus.psWarn{color:#a74418}
@@ -520,52 +568,65 @@ button.id='pSync';button.innerHTML=cloud+'<span>同步</span>';button.setAttribu
 const before=$('#openHistory')||$('#history');
 before.before(button);
 box.id='pBox';box.setAttribute('aria-labelledby','pTitle');
-box.innerHTML='<button class="psClose" aria-label="关闭同步窗口"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12m0-12L6 18"/></svg></button><h2 id="pTitle">'+cloud+'<span>同步练习记录</span></h2><div id="pContent"></div><p id="pStatus" role="status"></p>';
+box.innerHTML='<button type="button" class="psClose" aria-label="关闭同步窗口"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12m0-12L6 18"/></svg></button><h2 id="pTitle">'+cloud+'<span>同步练习记录</span></h2>'+
+  '<div id="pIntro"></div>'+
+  '<form id="pForm" autocomplete="off">'+
+  '<label for="pCode">输入另一台设备的配对码</label>'+
+  '<input id="pCode" type="text" inputmode="text" enterkeyhint="go" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="24" placeholder="点这里输入 12 位配对码">'+
+  '<p id="pConfirm" hidden>本机已开启同步。继续后，本机的识谱和视奏记录会合并到对方的存档，以后跟随对方同步。请确认是你自己的设备。</p>'+
+  '<button type="submit" class="psMain">配对并合并记录</button></form>'+
+  '<p id="pStatus" role="status"></p><div id="pOptions"></div>';
 document.body.append(box);
-const content=$('#pContent');
+const form=$('#pForm'),input=$('#pCode'),submit=$('#pForm button'),warning=$('#pConfirm');
+const intro=$('#pIntro'),options=$('#pOptions');
 let page='',info='',ticker;
 const action=(id,text,cls='')=>'<button type="button" class="'+cls+'" data-task="'+id+'">'+text+'</button>';
-const help='<p class="psNote">识谱和视奏共用一次配对。记录在本机加密后同步，琴声只在本机分析。</p>';
+const help='<p class="psNote">识谱和视奏共用一次配对。练习记录加密同步，琴声只在本机分析。</p>';
+function resetConfirmation(){
+  warning.hidden=true;
+  submit.textContent='配对并合并记录';
+}
 function render(next=''){
   page=next;info='';
   const m=meta();
-  let title='同步练习记录',body;
+  let title='同步练习记录',top='',bottom='';
   clearInterval(ticker);
+  resetConfirmation();
+  form.hidden=next==='leave'||next==='success'||next==='sent';
   if(next==='code'&&invitation){
-    title='在另一台设备上输入';
-    body='<p>用另一台设备打开练习网页，点「同步」→「输入配对码」。</p><output aria-label="配对码">'+invitation.code.match(/.{4}/g).join(' ')+'</output><p id="pExpiry" class="psNote"></p>'+
+    title='本机配对码';
+    top='<p>在另一台设备打开「同步」，把下面的码填进输入框。</p><output aria-label="本机配对码">'+invitation.code.match(/.{4}/g).join(' ')+'</output><p id="pExpiry" class="psNote"></p>'+
       action('renew','换一个配对码','psLink');
-  }else if(next==='enter'&&!m){
-    title='输入配对码';
-    body='<p>在已经开启同步的设备上找到 12 位配对码。两台设备的已有记录会自动合并。</p><form id="pForm"><input aria-label="配对码" maxlength="20" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="输入 12 位配对码"><button type="submit" class="psMain">配对并合并记录</button></form>'+action('back','返回','psLink')+help;
+  }else if(next==='success'||next==='sent'){
+    title=next==='sent'?'记录已合并':'配对成功';
+    top=(next==='sent'?'<p>请在另一台设备上确认已经显示「配对成功」。</p>':'<p>识谱和视奏记录已合并。以后打开练习网页就会自动同步。</p>')+action('done','继续练习','psMain');
   }else if(next==='leave'&&m){
     title='断开本机同步？';
-    body='<p>本机和云端的记录都会保留。以后重新连接，需要另一台已连接的设备提供配对码。</p><p>如果这是最后一台设备，请先连接另一台，以免失去云端存档的访问权限。</p>'+
+    top='<p>本机和云端的记录都会保留。以后重新连接，需要另一台已连接的设备提供配对码。</p><p>如果这是最后一台设备，请先连接另一台，以免失去云端存档的访问权限。</p>'+
       action('back','继续同步','psMain')+action('disconnect','确认断开本机','psLink');
   }else if(m){
-    body='<p>识谱会接着上次的题目练。视奏会保留完整练习组、难点和速度。</p><p id="pWhen"></p>'+
-      action('refresh','立即同步','psMain')+action('renew','配对另一台设备')+action('leave','断开本机','psLink');
+    top='<p id="pWhen"></p>';
+    bottom=action('renew','在本机生成配对码')+'<div class="psRow">'+action('refresh','立即同步','psLink')+action('leave','断开本机','psLink')+'</div>';
   }else{
-    body='<p>第一次连接，在这台设备开启同步。另一台设备输入一次配对码，以后打开网页就能接着练。</p>'+
-      action('create','开启同步','psMain')+action('enter','输入配对码')+help;
+    bottom='<button type="button" id="pCreate" data-task="create">在本机生成配对码</button>'+help;
   }
   $('#pTitle span').textContent=title;
-  content.innerHTML=body;
+  intro.innerHTML=top;
+  options.innerHTML=bottom;
   if($('#pExpiry')){
     const tick=()=>{
       if(!invitation)return;
       const t=Math.max(0,Math.ceil((invitation.expires-Date.now())/1000));
-      $('#pExpiry').textContent=t?'仅可使用一次，'+Math.floor(t/60)+' 分 '+String(t%60).padStart(2,'0')+' 秒后失效。请勿分享，配对前请保持此窗口打开。':'已过期，请换一个配对码。';
-      if(!t){clearInterval(ticker);$('#pContent output').textContent='已过期'}
+      $('#pExpiry').textContent=t?'仅可使用一次，'+Math.floor(t/60)+' 分 '+String(t%60).padStart(2,'0')+' 秒后失效。请保持窗口打开。':'已过期，请换一个配对码。';
+      if(!t){clearInterval(ticker);$('#pIntro output').textContent='已过期'}
     };
     let ticks=0;
     tick();ticker=setInterval(()=>{
       tick();
-      if(invitation&&!document.hidden&&++ticks%4===0&&!running)auto();
+      if(invitation&&!document.hidden&&++ticks%4===0&&!running&&!input.value)auto();
     },1000);
   }
   paint();
-  if(next==='enter')$('#pForm input')?.focus();
 }
 function paint(){
   let m,waiting;
@@ -577,54 +638,85 @@ function paint(){
   button.title=message||label+' · 识谱与视奏';
   if(!box.open)return;
   if($('#pWhen'))$('#pWhen').textContent=m?.when?'上次同步  '+new Date(m.when).toLocaleString('zh-CN',{hour12:false}):'正在等待首次同步';
-  content.querySelectorAll('button').forEach(b=>b.disabled=running);
+  box.querySelectorAll('[data-task]').forEach(b=>b.disabled=running);
+  submit.disabled=running;
   const status=$('#pStatus');
   status.className=failed?'psWarn':'';
   status.textContent=message||(invitation&&page==='code'?'':running?'正在同步…':deferred?'当前练习结束后会自动合并。':info);
 }
 
-button.onclick=()=>{
+function openSync(){
+  if(box.open)return;
   adapter.pause?.();
-  box.showModal();
   if(location.origin!=='https://lamdba0602.github.io'){
-    content.innerHTML='<p>跨设备同步需要使用 GitHub 上的练习网页。本地版的练习记录仍保存在当前浏览器。</p><a href="https://lamdba0602.github.io/piano-reading/'+($('#settings')?'studio.html':'')+(location.hash==='#mic'?'#mic':'#screen')+'">打开在线练习网页</a>';
-    return;
+    form.hidden=true;
+    intro.innerHTML='<p>跨设备同步需要使用 GitHub 上的练习网页。本地版的练习记录仍保存在当前浏览器。</p>';
+    options.innerHTML='<a href="https://lamdba0602.github.io/piano-reading/'+($('#settings')?'studio.html':'')+'?pair=1'+(location.hash==='#mic'?'#mic':'#screen')+'">打开在线配对页面</a>';
+    box.showModal();return;
   }
-  try{render()}catch(e){message=describe(e);failed=true;paint()}
-};
+  try{render()}catch(e){message=describe(e);failed=true}
+  box.showModal();
+  paint();
+}
+button.onclick=openSync;
 $('#pBox .psClose').onclick=()=>box.close();
 box.addEventListener('close',()=>{
-  revoke();clearInterval(ticker);content.replaceChildren();
+  revoke();clearInterval(ticker);
+  form.reset();resetConfirmation();
+  intro.replaceChildren();options.replaceChildren();
   adapter.resume?.();
   if(deferred)queue();
 });
 function complete(text){
   if(!box.open){revoke();return}
+  form.reset();
   render();info=text;
+}
+function paired(sender=false){
+  if(!box.open)return;
+  form.reset();render(sender?'sent':'success');
 }
 async function newCode(){
   revoke();
   await sync();
-  if(!meta()?.base)error('请先完成首次同步。');
-  await offer();
+  if(!meta()?.base||deferred)error('请先完成首次同步。');
+  if(box.open)await offer();
 }
-content.addEventListener('click',e=>{
-  const task=e.target.dataset.task;
+function handleAction(e){
+  const task=e.target.closest('button')?.dataset.task;
   if(!task||running)return;
   message='';failed=false;
+  if(task==='done'){box.close();return}
   if(task==='back')render();
-  if(task==='leave'||task==='enter')render(task);
+  if(task==='leave')render('leave');
   if(task==='disconnect')run(disconnect,()=>complete('已断开，练习记录保留在本机。'));
-  if(task==='refresh')run(sync,()=>complete('两种练习的记录都已同步。'));
+  if(task==='refresh')run(sync,()=>{if(!deferred)complete('两种练习的记录都已同步。')});
   if(task==='create'||task==='renew')run(async()=>{
     if(task==='create'){await connect();if(box.open)await offer()}
     else if(box.open)await newCode();
-  },()=>box.open?render('code'):revoke());
+  },()=>{if(box.open){form.reset();render('code')}else revoke()});
+}
+options.addEventListener('click',handleAction);
+intro.addEventListener('click',handleAction);
+input.addEventListener('input',()=>{
+  resetConfirmation();message='';info='';paint();
 });
-content.addEventListener('submit',e=>{
+form.addEventListener('submit',e=>{
   e.preventDefault();
-  const code=$('#pForm input').value;
-  if(!running)run(()=>connect(code),()=>complete('配对成功。两台设备上的记录已合并。'));
+  if(running){message='正在同步，请稍后再点配对。';paint();return}
+  try{
+    const code=validateCode(input.value);
+    if(meta()&&warning.hidden){
+      message='';info='';warning.hidden=false;
+      submit.textContent='确认合并并连接';
+      input.blur();paint();submit.focus();return;
+    }
+    const confirmed=!warning.hidden;
+    input.blur();
+    run(()=>connect(code,confirmed),paired);
+  }catch(err){
+    message=describe(err);failed=true;paint();input.focus();
+  }
 });
 function refresh(){if(!document.hidden)queue(70)}
 function flush(){
@@ -661,5 +753,9 @@ setInterval(()=>{
 },2000);
 setInterval(()=>{if(!document.hidden&&!running&&Date.now()-lastAction>4000)auto()},45000);
 paint();
+if(new URLSearchParams(location.search).get('pair')==='1'){
+  openSync();
+  try{history.replaceState(history.state,'',location.pathname+location.hash)}catch{}
+}
 refresh();
 })();
