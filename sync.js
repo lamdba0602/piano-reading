@@ -311,6 +311,39 @@ async function api(op,token,extra={}){
   }finally{clearTimeout(timer)}
 }
 const alphabet='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+// The fragment is consumed locally. Never put the invitation in a query,
+// a remote image request or an analytics event.
+function qrUrl(code,studio=false){
+  return 'https://lamdba0602.github.io/piano-reading/'+(studio?'studio.html':'')+'?pair=qr#join='+code;
+}
+function scanCode(search,hash){
+  if(search!=='?pair=qr')return null;
+  const code=hash.startsWith('#join=')?hash.slice(6):'';
+  return code.length===12&&[...code].every(c=>alphabet.includes(c))?code:'';
+}
+function hasPractice(){
+  if(meta()||stamp())return true;
+  const {course:c,stats:s,studio:r}=snapshot();
+  return !!(c?.cursor||c?.results?.length||c?.assisted||c?.level||c?.run?.best||
+    Object.values(c?.book||{}).some(entry=>Object.keys(entry).some(k=>k!=='lastPeers'))||
+    Object.values(c?.barsDone||{}).some(Boolean)||
+    Object.values(s?.days||{}).some(d=>d.total)||Object.values(s?.due||{}).some(q=>q.length)||
+    r?.piano?.length||r?.screen?.length||r?.exposed?.length||
+    localStorage.getItem('piano.reading.course.v2')||localStorage.getItem('piano.reading.course.v1'));
+}
+function drawQr(canvas,url){
+  const QR=window.qrcodegen.QrCode;
+  const qr=QR.encodeText(url,QR.Ecc.QUARTILE);
+  const margin=4,side=qr.size+2*margin,scale=12;
+  canvas.width=canvas.height=side*scale;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#fff';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#000';
+  for(let y=0;y<qr.size;y++)for(let x=0;x<qr.size;x++){
+    if(qr.getModule(x,y))ctx.fillRect((x+margin)*scale,(y+margin)*scale,scale,scale);
+  }
+}
 const cleanCode=s=>s.normalize('NFKC').toUpperCase().replace(/[\s\u200B\u2010-\u2015-]/g,'');
 function validateCode(raw){
   const code=cleanCode(raw);
@@ -498,7 +531,12 @@ async function run(action,done){
     }else done?.();
   }catch(e){
     failed=true;message=describe(e);
-    try{if(box.open&&meta()&&$('#pCreate')&&!invitation)render()}catch{}
+    try{
+      if(box.open&&page==='joining'){
+        pendingScan=null;
+        render('scan-error');
+      }else if(box.open&&meta()&&$('#pCreate')&&!invitation)render();
+    }catch{}
   }finally{
     running=false;
     paint();
@@ -506,7 +544,7 @@ async function run(action,done){
   }
 }
 async function auto(){
-  try{if(!meta()||(box.open&&input.value))return}catch{return}
+  try{if(!meta()||(box.open&&(input.value||pendingScan)))return}catch{return}
   if(running){again=true;return}
   await run(sync);
 }
@@ -548,6 +586,15 @@ style.textContent=`
 #pBox #pExpiry{margin-top:8px}
 #pBox #pIntro output{padding-block:10px}
 #pBox #pIntro button{margin-top:2px}
+#pBox #pIntro .psMain{margin:0 0 18px}
+#pBox #pIntro .psScan{font-size:15px;text-align:center;line-height:1.55;margin:0 0 14px}
+#pBox #pQr{display:block;width:min(256px,100%);height:auto;background:white;margin:0 auto;image-rendering:pixelated;box-shadow:0 0 0 1px #e5e7ed;border-radius:10px}
+#pBox #pIntro .psFallback{text-align:center;font-size:13px;color:#656875;margin:15px 0 8px}
+#pBox #pIntro .psFallback output{display:inline;width:auto;padding:0 0 0 8px;border:0;background:none;font-size:17px;white-space:nowrap}
+#pBox #pExpiry{text-align:center;color:#525967;font-size:14px;font-variant-numeric:tabular-nums}
+#pBox .psExpired{border-radius:15px;background:#f2f3f7;text-align:center;padding:28px 0;font-size:17px}
+#pBox #pIntro .psRow button{padding-inline:5px}
+@media(max-height:610px){#pBox #pQr{width:min(205px,100%)}}
 #pBox #pOptions a{display:block;margin:12px 0}
 #pBox{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 @media(max-height:600px){#pBox{padding-block:14px}#pBox h2{margin-bottom:8px}}
@@ -579,7 +626,7 @@ box.innerHTML='<button type="button" class="psClose" aria-label="关闭同步窗
 document.body.append(box);
 const form=$('#pForm'),input=$('#pCode'),submit=$('#pForm button'),warning=$('#pConfirm');
 const intro=$('#pIntro'),options=$('#pOptions');
-let page='',info='',ticker;
+let page='',info='',ticker,pendingScan=null;
 const action=(id,text,cls='')=>'<button type="button" class="'+cls+'" data-task="'+id+'">'+text+'</button>';
 const help='<p class="psNote">识谱和视奏共用一次配对。练习记录加密同步，琴声只在本机分析。</p>';
 function resetConfirmation(){
@@ -592,11 +639,24 @@ function render(next=''){
   let title='同步练习记录',top='',bottom='';
   clearInterval(ticker);
   resetConfirmation();
-  form.hidden=next==='leave'||next==='success'||next==='sent';
+  form.hidden=['leave','success','sent','code','scan','joining'].includes(next);
   if(next==='code'&&invitation){
-    title='本机配对码';
-    top='<p>在另一台设备打开「同步」，把下面的码填进输入框。</p><output aria-label="本机配对码">'+invitation.code.match(/.{4}/g).join(' ')+'</output><p id="pExpiry" class="psNote"></p>'+
-      action('renew','换一个配对码','psLink');
+    title='用 iPad 扫码配对';
+    top='<p class="psScan">打开 iPad 相机，扫码后点弹出的网页链接。</p>'+
+      '<canvas id="pQr" role="img" aria-label="识谱与视奏的一次性配对二维码"></canvas>'+
+      '<p id="pExpiry" class="psNote"></p>'+
+      '<p class="psFallback">手动配对码<output aria-label="本机配对码">'+invitation.code.match(/.{4}/g).join(' ')+'</output></p>'+
+      '<div class="psRow">'+action('renew','刷新二维码')+action('back','输入另一台的码','psLink')+'</div>';
+  }else if(next==='scan'){
+    title='连接这台电脑？';
+    top='<p>这台设备已有练习记录或同步设置。确认后，识谱和视奏记录会与扫码的电脑合并，以后自动同步。</p><p>请只连接自己的电脑。</p>'+
+      action('accept','确认配对并合并','psMain')+action('done','取消','psLink');
+  }else if(next==='joining'){
+    title='正在配对';
+    top='<p>正在连接电脑，合并识谱和视奏记录。请保持页面打开。</p>';
+  }else if(next==='scan-error'){
+    title='配对未完成';
+    top='<p>请在电脑上点「刷新二维码」，再用相机扫描新码。也可以在下方输入手动配对码。</p>';
   }else if(next==='success'||next==='sent'){
     title=next==='sent'?'记录已合并':'配对成功';
     top=(next==='sent'?'<p>请在另一台设备上确认已经显示「配对成功」。</p>':'<p>识谱和视奏记录已合并。以后打开练习网页就会自动同步。</p>')+action('done','继续练习','psMain');
@@ -604,26 +664,39 @@ function render(next=''){
     title='断开本机同步？';
     top='<p>本机和云端的记录都会保留。以后重新连接，需要另一台已连接的设备提供配对码。</p><p>如果这是最后一台设备，请先连接另一台，以免失去云端存档的访问权限。</p>'+
       action('back','继续同步','psMain')+action('disconnect','确认断开本机','psLink');
-  }else if(m){
-    top='<p id="pWhen"></p>';
-    bottom=action('renew','在本机生成配对码')+'<div class="psRow">'+action('refresh','立即同步','psLink')+action('leave','断开本机','psLink')+'</div>';
   }else{
-    bottom='<button type="button" id="pCreate" data-task="create">在本机生成配对码</button>'+help;
+    const generate=m?action('renew','生成配对二维码','psMain'):'<button type="button" class="psMain" id="pCreate" data-task="create">生成配对二维码</button>';
+    const settings=m?'<div class="psRow">'+action('refresh','立即同步','psLink')+action('leave','断开本机','psLink')+'</div>':help;
+    top=(m?'<p id="pWhen"></p>':'')+(next==='manual'?'':generate);
+    bottom=(next==='manual'?generate:'')+settings;
   }
   $('#pTitle span').textContent=title;
   intro.innerHTML=top;
   options.innerHTML=bottom;
   if($('#pExpiry')){
+    const qr=$('#pQr');
+    try{drawQr(qr,qrUrl(invitation.code,!!$('#settings')))}
+    catch{
+      qr.hidden=true;
+      $('#pTitle span').textContent='手动配对';
+      $('#pIntro .psScan').textContent='二维码暂时无法显示，请在 iPad 的「同步」中输入下方配对码。';
+    }
     const tick=()=>{
       if(!invitation)return;
       const t=Math.max(0,Math.ceil((invitation.expires-Date.now())/1000));
-      $('#pExpiry').textContent=t?'仅可使用一次，'+Math.floor(t/60)+' 分 '+String(t%60).padStart(2,'0')+' 秒后失效。请保持窗口打开。':'已过期，请换一个配对码。';
-      if(!t){clearInterval(ticker);$('#pIntro output').textContent='已过期'}
+      $('#pExpiry').textContent=t?Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+' 后失效 · 仅限一次，请保持窗口打开':'请点「刷新二维码」再扫码。';
+      if(!t){
+        clearInterval(ticker);
+        qr.width=0;qr.hidden=true;
+        $('#pIntro .psFallback').hidden=true;
+        $('#pIntro .psScan').textContent='二维码已过期';
+        $('#pIntro .psScan').className='psExpired';
+      }
     };
     let ticks=0;
     tick();ticker=setInterval(()=>{
       tick();
-      if(invitation&&!document.hidden&&++ticks%4===0&&!running&&!input.value)auto();
+      if(invitation&&!document.hidden&&++ticks%3===0&&!running&&!input.value)auto();
     },1000);
   }
   paint();
@@ -645,7 +718,7 @@ function paint(){
   status.textContent=message||(invitation&&page==='code'?'':running?'正在同步…':deferred?'当前练习结束后会自动合并。':info);
 }
 
-function openSync(){
+function openSync(next=''){
   if(box.open)return;
   adapter.pause?.();
   if(location.origin!=='https://lamdba0602.github.io'){
@@ -654,14 +727,14 @@ function openSync(){
     options.innerHTML='<a href="https://lamdba0602.github.io/piano-reading/'+($('#settings')?'studio.html':'')+'?pair=1'+(location.hash==='#mic'?'#mic':'#screen')+'">打开在线配对页面</a>';
     box.showModal();return;
   }
-  try{render()}catch(e){message=describe(e);failed=true}
+  try{render(next)}catch(e){message=describe(e);failed=true}
   box.showModal();
   paint();
 }
-button.onclick=openSync;
+button.onclick=()=>openSync();
 $('#pBox .psClose').onclick=()=>box.close();
 box.addEventListener('close',()=>{
-  revoke();clearInterval(ticker);
+  pendingScan=null;revoke();clearInterval(ticker);
   form.reset();resetConfirmation();
   intro.replaceChildren();options.replaceChildren();
   adapter.resume?.();
@@ -673,11 +746,13 @@ function complete(text){
   render();info=text;
 }
 function paired(sender=false){
+  pendingScan=null;
   if(!box.open)return;
   form.reset();render(sender?'sent':'success');
 }
 async function newCode(){
   revoke();
+  if(page==='code')render();
   await sync();
   if(!meta()?.base||deferred)error('请先完成首次同步。');
   if(box.open)await offer();
@@ -687,7 +762,8 @@ function handleAction(e){
   if(!task||running)return;
   message='';failed=false;
   if(task==='done'){box.close();return}
-  if(task==='back')render();
+  if(task==='back'){revoke();render('manual')}
+  if(task==='accept'){joinScan(true);return}
   if(task==='leave')render('leave');
   if(task==='disconnect')run(disconnect,()=>complete('已断开，练习记录保留在本机。'));
   if(task==='refresh')run(sync,()=>{if(!deferred)complete('两种练习的记录都已同步。')});
@@ -718,6 +794,42 @@ form.addEventListener('submit',e=>{
     message=describe(err);failed=true;paint();input.focus();
   }
 });
+function joinScan(confirmed){
+  if(!pendingScan||!box.open||running)return;
+  const code=pendingScan;
+  render('joining');
+  run(async()=>{
+    // Recheck under the per-browser lock in case another tab just saved.
+    if(!confirmed&&hasPractice()){
+      if(box.open)render('scan');
+      return;
+    }
+    await connect(code,confirmed);
+    paired();
+  });
+}
+function receiveScan(code){
+  // Keep the short-lived invitation out of the address bar and reloads.
+  try{history.replaceState(history.state,'',location.pathname+'#mic')}catch{}
+  if(window.top!==window.self)return;
+  if(!code){
+    message='二维码不完整，未连接任何设备。';failed=true;openSync('scan-error');return;
+  }
+  pendingScan=code;
+  openSync('scan');
+  if(!box.open||form.hidden===false||page!=='scan')return;
+  try{
+    if(hasPractice()||document.referrer)return;
+  }catch(e){message=describe(e);failed=true;paint();return}
+  if(document.hidden){
+    const active=()=>{
+      if(document.hidden)return;
+      document.removeEventListener('visibilitychange',active);
+      joinScan(false);
+    };
+    document.addEventListener('visibilitychange',active);
+  }else joinScan(false);
+}
 function refresh(){if(!document.hidden)queue(70)}
 function flush(){
   clearTimeout(queued);
@@ -753,8 +865,11 @@ setInterval(()=>{
 },2000);
 setInterval(()=>{if(!document.hidden&&!running&&Date.now()-lastAction>4000)auto()},45000);
 paint();
-if(new URLSearchParams(location.search).get('pair')==='1'){
-  openSync();
+const scanned=scanCode(location.search,location.hash);
+if(scanned!==null&&location.origin==='https://lamdba0602.github.io'){
+  receiveScan(scanned);
+}else if(new URLSearchParams(location.search).get('pair')==='1'){
+  openSync('manual');
   try{history.replaceState(history.state,'',location.pathname+location.hash)}catch{}
 }
 refresh();

@@ -8,7 +8,8 @@
 <meta name="apple-mobile-web-app-title" content="视奏练习室">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <title>视奏练习室 · 钢琴识谱</title>
-<script defer src="./sync.js?v=2"></script>
+<script defer src="./qrcodegen.js"></script>
+<script defer src="./sync.js?v=3"></script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='2' y='2' width='44' height='44' rx='12' fill='%232f58db'/%3E%3Cpath d='M11 13v22h6V13h6v22h5V13h6v22' stroke='white' stroke-width='4' fill='none'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:'Noto Music';font-weight:400;font-style:normal;src:url(data:font/woff2;base64,d09GMgABAAAAAARUAA0AAAAAB0wAAAQCAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGx4cOgZgAHgRCAqEUIQUCwoAATYCJAMQBCAFhCwHIBshBsjE4PGsnxcs0h6dlZImCyELOXsAXRz4ITQ+cT91AbQbYKTYlH7k3hqjudIiyaM8k6JwRgOHLcOrC9q7UAICgMNAbgGJS0jLhR0YMG5Nc9kaMYgGi693rhk7rBV8w7C6FvCtVSPawbeNHF4DvmVFr8UMJZMlYAFqHlVIWVP9cUg5ZBIDI0pTqJyGwnclKkoiuQJe09g26zCAbSOLiEgC1Ze6B+znYQck0pytMBadeRBeSYODfjCb36BUOxtvqwjI08GmAAXy1JGqlzNeBsw44FcS4zVN+zi7YQRE09BlrTQZUnvJAysp43hQ4Vdphkntausg2dlVdGL0OZ1Y/fhtZjLVMmSz5bJuft5BE6YYjWl5q3fr5pv4tNy1eWs3ri34jJtnNpOpz3Xzn2LKE447qJtvIVO3mbf1PsHNyy9OsVgKdlss+JVD3LwLRiOmbB1rIVPNZs55x4UjmHLUZWWvlcjT89Szdp7ngfnV60wm3fzTbgWWgssWfHTeCecTVzBlpW5+n9WrdfMvwmDewMxsLuUeMBqNuX/unbJn3r6p+03+f1l2d/299Y7+tf7osd3B2K0hQNRnH7vtkfB9974euSk9aoITXRYkjRccd3+U2PCKuCA1Nj1jXMbAqD4TyrL7dZMNGdlevn6Kq0+cj0GRPNM8nXu5c6uC4tOLErqN6aFs799PyM+SFKlke0Vx1sYx0wtyW3yjxJxBuY7ORQP63ndM6lEk8te5Hn2qPKZ5eSUkewif7vzj1pB+K8T7N7+woZcVXnVMcPdyVH6cPHDV8LLWE0XRserIuJSes+sgjdvZkhhvTR7jOTMm1Kk41lfs3pB4+Fkf+z9tuU+rrtq6/ufifNxDig+XQqNLOnzj00ZHJwxLrvDLPxCnNGVvrhgVsuC6JlgFq6D5vNYEq2AVrjt9O45RxIal0zZUdAn73a4L/RWKvAu59y118otfArz/n/1/KNtm0wbARqF7sLc8e+r/s///gm3D5cZphipEOWEA6jZkug9kkFwG7+GAyFtaRjEvwGOH+tDC3Er/GiKoGoKepL+GQmei19AIglHDwBlHvCwK3xKFNTZwRIDYmTsMNGIERqADwxECESJXWoNhaEIHRqgKAcPFVny9imFogAgFCUhDBlSMgIp0jKw1rIEPslG3eiRaUYVhyEcdhpVfo6IdPGQIMMAAP4SiPu8egf8GUhlFE9jLYwRQ5ig0YTiq+njdMaoOku3wAG3neXN8BcxkE6FAQSJCya2SqgmSGQsVHRi7O2jYN2pVvxogQwaPXDSiDnyv0kwMg4pm1NFUu8xojMQINO4khq+s6t6LDRRVe2kkqiGgBiraIKJ9NG7XEsMhoo0gePyJJNNJ2wAZBgAAAA==) format('woff2')}
@@ -499,7 +500,7 @@ const storage='piano-studio-01';
 let memory=true,db={input:'piano',piano:[],screen:[]};
 try{const o=JSON.parse(localStorage.getItem(storage));if(o&&Array.isArray(o.piano)&&Array.isArray(o.screen)&&['piano','screen'].includes(o.input))db=o}catch(e){memory=false}
 function store(){try{localStorage.setItem(storage,JSON.stringify(db))}catch(e){memory=false}}
-const linkedMode=()=>window.location?.hash==='#mic'?'piano':window.location?.hash==='#screen'?'screen':null;
+const linkedMode=()=>window.location?.hash==='#mic'||window.location?.search==='?pair=qr'?'piano':window.location?.hash==='#screen'?'screen':null;
 let mode=linkedMode()||db.input,view='home',demo=false,lesson,run,stage=0,pass=0,trials=[],lastInput=-Infinity;
 let sound,voices=[],later=[],epoch=0,frame,playButton=null,playEnd=0;
 const records=()=>db[mode];
