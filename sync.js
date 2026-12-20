@@ -296,28 +296,52 @@ async function openPacket(packet,key){
     return JSON.parse(new TextDecoder().decode(plain));
   }catch{error('无法读取加密存档，已保留本机记录。')}
 }
+// Only the HTTP exchange races its timer. Late responses cannot resume a merge.
+let deadline=0,progress='',retryScan=false,scanConfirmed=false;
+function reportSyncStep(text){
+  progress=text;
+  if(running&&box.open&&page==='joining')$('#pStatus').textContent=text;
+}
 async function api(op,token,extra={}){
   const body=JSON.stringify({op,token,...extra});
-  const control=new AbortController(),timer=setTimeout(()=>control.abort(),15000);
-  try{
+  const phase={claim:'验证二维码',read:'读取云端记录',save:'保存练习记录',offer:'生成二维码'}[op];
+  const remaining=deadline&&op!=='cancel'?deadline-Date.now():12000;
+  if(remaining<=0)error('同步超时，已保留本机记录。');
+  if(running&&phase)reportSyncStep('正在'+phase+'…');
+  const control=new AbortController();
+  let timer;
+  const timeout=new Promise((_,reject)=>{
+    timer=setTimeout(()=>{
+      reject(new Error((phase||'同步')+'超时。请检查网络，本机记录已保留。'));
+      control.abort();
+    },Math.min(12000,remaining));
+  });
+  const request=async()=>{
     const response=await fetch(endpoint,{method:'POST',body,signal:control.signal,
       headers:{'Content-Type':'text/plain'},credentials:'omit',cache:'no-store',
-      referrerPolicy:'no-referrer',redirect:'error',keepalive:body.length<58000});
+      referrerPolicy:'no-referrer',redirect:'error',keepalive:body.length<58000&&(op==='cancel'||window.document?.hidden===true)});
     if(response.status===409)return {stale:true};
-    if(response.status===404&&op==='claim')error('配对码无效、已使用或已过期。请在另一台设备上重新生成。');
+    if(response.status===403)error('同步服务拒绝了这次访问。练习记录保留在本机。');
+    if(response.status===404&&op==='claim')return {expired:true};
     if(response.status===413)error('记录较大，暂时无法同步。原记录仍在本机。');
     if(!response.ok)error('暂时连不上同步服务，练习会先保存在本机。');
     return await response.json();
+  };
+  try{
+    return await Promise.race([request(),timeout]);
+  }catch(e){
+    if(running&&(e?.name==='TypeError'||e?.name==='SyntaxError'))error((phase||'同步')+'失败。请确认当前网络可以访问同步服务。');
+    throw e;
   }finally{clearTimeout(timer)}
 }
 const alphabet='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 // The fragment is consumed locally. Never put the invitation in a query,
 // a remote image request or an analytics event.
 function qrUrl(code,studio=false){
-  return 'https://lamdba0602.github.io/piano-reading/'+(studio?'studio.html':'')+'?pair=qr#join='+code;
+  return 'https://lamdba0602.github.io/piano-reading/'+(studio?'studio.html':'')+'?pair=qr&v=5#join='+code;
 }
 function scanCode(search,hash){
-  if(search!=='?pair=qr')return null;
+  if(search!=='?pair=qr'&&search!=='?pair=qr&v=5')return null;
   const code=hash.startsWith('#join=')?hash.slice(6):'';
   return code.length===12&&[...code].every(c=>alphabet.includes(c))?code:'';
 }
@@ -390,6 +414,8 @@ async function connect(code,confirmed=false){
   backup();
   const {token,key}=await credentials('pair:'+code);
   const res=await api('claim',token);
+  retryScan=false;
+  if(res.expired)error('配对码无效、已使用或已过期。请在另一台设备上重新生成。');
   const {secret,ack}=await openPacket(res.envelope,key);
   if(!/^[a-f0-9]{32}$/.test(ack)||!/^[a-f0-9]{64}$/.test(secret))error('配对码无效。');
   const profile=await profileOf(secret);
@@ -521,14 +547,36 @@ function describe(e){
   if(e?.name==='Error'&&/[\u4e00-\u9fa5]/.test(e.message))return e.message;
   return '同步暂时中断。记录保留在本机，联网后会自动重试。';
 }
+async function withSyncLock(action){
+  if(!navigator.locks?.request)return action();
+  const control=new AbortController();
+  let timer;
+  const timeout=new Promise((_,reject)=>{
+    timer=setTimeout(()=>{
+      reject(new Error('等待本机同步超时。请关闭这台设备上其他识谱和视奏标签页，再试一次。'));
+      control.abort();
+    },4000);
+  });
+  try{
+    const request=navigator.locks.request('piano-records-sync',{signal:control.signal},()=>{
+      clearTimeout(timer);
+      if(!control.signal.aborted)return action();
+    });
+    return await Promise.race([request,timeout]);
+  }finally{clearTimeout(timer)}
+}
 async function run(action,done){
   if(running){again=true;return}
   running=true;failed=false;message='';
+  deadline=Date.now()+25000;
+  progress='正在等待本机其他练习页完成同步…';
   paint();
   try{
     if(!window.crypto?.subtle)error('请通过 HTTPS 在新版浏览器里打开练习网页。');
-    if(navigator.locks?.request)await navigator.locks.request('piano-records-sync',action);
-    else await action();
+    await withSyncLock(async()=>{
+      reportSyncStep('正在准备本机记录…');
+      await action();
+    });
     checked=true;
     if(invitation?.paired&&!deferred){
       invitation=null;
@@ -538,18 +586,18 @@ async function run(action,done){
     failed=true;message=describe(e);
     try{
       if(box.open&&page==='joining'){
-        pendingScan=null;
-        render('scan-error');
+        if(!retryScan)pendingScan=null;
+        render(retryScan?'retry-scan':'scan-error');
       }else if(box.open&&meta()&&$('#pCreate')&&!invitation)render();
     }catch{}
   }finally{
-    running=false;
+    running=false;deadline=0;progress='';
     paint();
     if(again){again=false;queue(100)}
   }
 }
 async function auto(){
-  try{if(!meta()||(box.open&&(input.value||pendingScan)))return}catch{return}
+  try{if(!meta()||(box.open&&(input.value||pendingScan||page==='probe')))return}catch{return}
   if(running){again=true;return}
   await run(sync);
 }
@@ -650,8 +698,11 @@ function render(next=''){
   let title='同步练习记录',top='',bottom='';
   clearInterval(ticker);
   resetConfirmation();
-  form.hidden=['leave','success','sent','code','scan','joining'].includes(next);
-  if(next==='code'&&invitation){
+  form.hidden=['leave','success','sent','code','scan','joining','retry-scan','probe'].includes(next);
+  if(next==='probe'){
+    title='检测同步连接';
+    top='<p>正在检查这台设备能否连接同步服务…</p><p class="psNote">无需配对码，不会上传或修改练习记录。</p>';
+  }else if(next==='code'&&invitation){
     title='用另一台设备扫码';
     top='<p class="psScan">用手机或 iPad 的相机扫码，点弹出的链接。<br>再连接一台设备时，请生成新码。</p>'+
       '<canvas id="pQr" role="img" aria-label="识谱与视奏的一次性配对二维码"></canvas>'+
@@ -664,7 +715,12 @@ function render(next=''){
       action('accept','确认配对并合并','psMain')+action('done','取消','psLink');
   }else if(next==='joining'){
     title='正在配对';
-    top='<p>正在合并识谱和视奏记录，请保持页面打开。</p>';
+    top='<p>正在连接识谱和视奏，请保持页面打开。</p>';
+  }else if(next==='retry-scan'){
+    title='配对还没完成';
+    top='<p>请先查看下方提示。二维码仍有效时，可以直接重试。</p>'+
+      action('retry-scan','重试配对','psMain')+action('done','先在本机练习','psLink');
+    bottom=action('probe','检测同步连接','psLink');
   }else if(next==='scan-error'){
     title='配对未完成';
     top='<p>请在原设备上点「刷新二维码」，再用相机扫描新码。也可以在下方输入手动配对码。</p>';
@@ -679,7 +735,7 @@ function render(next=''){
     const generate=m?action('renew','生成配对二维码','psMain'):'<button type="button" class="psMain" id="pCreate" data-task="create">生成配对二维码</button>';
     const settings=m?'<div class="psRow">'+action('refresh','立即同步','psLink')+action('leave','断开本机','psLink')+'</div>':help;
     top=(m?'<p id="pWhen"></p>':'')+(next==='manual'?'':generate);
-    bottom=(next==='manual'?generate:'')+settings;
+    bottom=(next==='manual'?generate:'')+settings+action('probe','检测同步连接','psLink');
   }
   $('#pTitle span').textContent=title;
   intro.innerHTML=top;
@@ -726,7 +782,32 @@ function paint(){
   submit.disabled=running;
   const status=$('#pStatus');
   status.className=failed?'psWarn':'';
-  status.textContent=message||(invitation&&page==='code'?'':running?'正在同步…':deferred?'当前练习结束后会自动合并。':info);
+  status.textContent=page==='probe'?'':message||(invitation&&page==='code'?'':running?(page==='joining'?progress:'正在同步…'):deferred?'当前练习结束后会自动合并。':info);
+}
+
+// Exercise the same cross-origin POST as pairing, without sending an invitation
+// or any account identifier. A read of a fresh random profile creates no row.
+let probeId=0;
+async function checkConnection(){
+  const id=++probeId;
+  render('probe');
+  let title,text,ok=false;
+  try{
+    const reply=await api('read',hex(random(32)),{version:0});
+    if(reply.version!==0||!Array.isArray(reply.receipts))error('服务返回异常');
+    ok=true;
+    title='能连接同步服务';
+    text=pendingScan?'请在二维码有效期内重试配对。':'这台设备能访问同步服务。检测不会建立配对。';
+  }catch(e){
+    title='暂时连不上同步服务';
+    text=(e?.message?.includes('拒绝')?'服务拒绝了这次访问。':'请检查网络或网站访问限制。')+
+      '连通前，扫码和手动输入都无法配对。你可以先在本机练习，记录会保留。';
+  }
+  if(!box.open||page!=='probe'||probeId!==id)return;
+  $('#pTitle span').textContent=title;
+  intro.innerHTML='<p>'+text+'</p>'+(ok
+    ?action(pendingScan?'retry-scan':'settings',pendingScan?'重试配对':'返回同步设置','psMain')
+    :action('probe','重新检测','psMain'))+action('done',ok?'继续练习':'先在本机练习','psLink');
 }
 
 function openSync(next=''){
@@ -749,7 +830,7 @@ box.addEventListener('close',()=>{
   form.reset();resetConfirmation();
   intro.replaceChildren();options.replaceChildren();
   adapter.resume?.();
-  if(deferred)queue();
+  if(deferred||page==='probe')queue();
 });
 function complete(text){
   if(!box.open){revoke();return}
@@ -772,10 +853,13 @@ async function newCode(){
 function handleAction(e){
   const task=e.target.closest('button')?.dataset.task;
   if(!task||running)return;
+  if(task==='probe'){checkConnection();return}
+  if(task==='settings'){render();return}
   message='';failed=false;
   if(task==='done'){box.close();return}
   if(task==='back'){revoke();render('manual')}
   if(task==='accept'){joinScan(true);return}
+  if(task==='retry-scan'){joinScan(scanConfirmed);return}
   if(task==='leave')render('leave');
   if(task==='disconnect')run(disconnect,()=>complete('已断开，练习记录保留在本机。'));
   if(task==='refresh')run(sync,()=>{if(!deferred)complete('两种练习的记录都已同步。')});
@@ -809,6 +893,7 @@ form.addEventListener('submit',e=>{
 function joinScan(confirmed){
   if(!pendingScan||!box.open||running)return;
   const code=pendingScan;
+  retryScan=true;scanConfirmed=confirmed;
   render('joining');
   run(async()=>{
     // Recheck under the per-browser lock in case another tab just saved.
@@ -881,6 +966,9 @@ paint();
 const scanned=scanCode(location.search,location.hash);
 if(scanned!==null&&location.origin==='https://lamdba0602.github.io'){
   receiveScan(scanned);
+}else if(location.search==='?pair=check'&&location.origin==='https://lamdba0602.github.io'){
+  openSync('probe');
+  checkConnection();
 }else if(new URLSearchParams(location.search).get('pair')==='1'){
   openSync('manual');
   try{history.replaceState(history.state,'',location.pathname+location.hash)}catch{}
