@@ -393,6 +393,7 @@ dialog p{color:var(--muted);margin:16px 0 0;font-size:14px}
 #result p{max-width:79%;margin:6px auto 18px;font-size:15px}
 #advance{font-size:15px;padding:11px 15px;white-space:nowrap}
 #timing{gap:12px;justify-content:center;position:relative;margin-top:14px;font-size:14px;color:#665f57}
+#demoError{margin:12px auto 0;color:#9c3d12;font-size:15px;text-align:center}
 #timing select{font:inherit;font-weight:600;color:var(--ink);background:transparent;border:0;cursor:pointer}
 #actionPad{
  border:1px solid #e3dccc;background:var(--paper);border-radius:18px;padding:20px;
@@ -1108,6 +1109,7 @@ header nav{gap:18px;margin-left:auto}
    <path d="M61 128v-6m9 6v-6m48 6v-6m9 6v-6" stroke="#242322" stroke-width="2" stroke-linecap="round"/>
   </svg>
  </section>
+ <p id="demoError" role="alert" hidden>示范未能播放。请再点一次「听示范」，并检查媒体音量和耳机连接。</p>
  <div id="noteGoal" hidden aria-label="这个音的进度"><span id="keyGoal"></span><i></i><span id="pickGoal"></span><i></i><span id="laterGoal"></span></div>
  <section id="piano" aria-label="钢琴键盘，左起 C3，正中 C4，右端 C5"><div id="keys"></div></section>
  <section id="timing" class="row" aria-label="短句速度" hidden>
@@ -1329,9 +1331,10 @@ async function play(i){
     $('#sound').title='当前浏览器无法播放声音';
   }
 }
+const harmonics=[[1,.205,1.8],[2.001,.096,1.26],[3.003,.046,.84],[4.008,.023,.5],[5.012,.012,.3],[6.019,.007,.17]];
 function tone(i,t,hold){
   const freq=pitch(i);
-  for(const [ratio,amp,life] of [[1,.205,1.8],[2.001,.096,1.26],[3.003,.046,.84],[4.008,.023,.5],[5.012,.012,.3],[6.019,.007,.17]]){
+  for(const [ratio,amp,life] of harmonics){
     const osc=audio.createOscillator(),env=audio.createGain();
     osc.frequency.value=freq*ratio;
     env.gain.setValueAtTime(.00001,t);
@@ -1878,8 +1881,18 @@ for(const [css,reason] of [['#gotIt','ok'],['#missPitch','pitch'],['#missBeat','
 $('#fixed').onclick=next;
 // 跟拍先给一小节预备，第二小节自己弹。示范只在核对时可用。
 let beatTimers=[], beatMode='', beatSources=[];
+let demonstration=null;
 function later(fn,delay){beatTimers.push(setTimeout(fn,delay))}
 function stopBeat(){
+  if(demonstration){
+    const d=demonstration;
+    demonstration=null;
+    cancelAnimationFrame(d.frame);
+    clearTimeout(d.watch);
+    releaseDemoPlayer(d);
+    if(d.session)try{d.session.type=d.previousType}catch{}
+  }
+  $('#demoError').hidden=true;
   beatTimers.forEach(clearTimeout);beatTimers=[];
   beatSources.forEach(o=>{try{o.stop()}catch{}});beatSources=[];
   beatMode='';
@@ -1897,14 +1910,117 @@ function clickBeat(when,strong){
   osc.connect(g);g.connect(audio.destination);osc.start(when);osc.stop(when+.075);
   beatSources.push(osc);
 }
+// Build the four beats on-device so a tap can start normal media playback
+// immediately, independent of the audio context used for microphone input.
+const demoLead=.04;
+function demoWav(q,gap){
+  const rate=24000,frames=Math.ceil((demoLead+4*gap)*rate);
+  const wav=new DataView(new ArrayBuffer(44+2*frames));
+  const text=(at,s)=>{for(let i=0;i<s.length;i++)wav.setUint8(at+i,s.charCodeAt(i))};
+  const u32=(at,n)=>wav.setUint32(at,n,true),u16=(at,n)=>wav.setUint16(at,n,true);
+  text(0,'RIFF');u32(4,36+2*frames);text(8,'WAVEfmt ');u32(16,16);
+  u16(20,1);u16(22,1);u32(24,rate);u32(28,rate*2);u16(32,2);u16(34,16);
+  text(36,'data');u32(40,frames*2);
+  const frame=k=>Math.round((demoLead+beatOf(q,k)*gap)*rate);
+  q.notes.forEach((key,k)=>{
+    const start=frame(k),size=frame(k+1)-start;
+    const samples=new Float32Array(size);
+    for(const [ratio,amp,life] of harmonics){
+      const step=2*Math.PI*pitch(key)*ratio/rate;
+      const decay=Math.exp(-2.8/(life*rate));
+      let gain=amp;
+      for(let j=0;j<size;j++){
+        samples[j]+=Math.sin(j*step)*gain;
+        gain*=decay;
+      }
+    }
+    for(let j=0;j<size;j++){
+      const envelope=Math.min(1,j/(.008*rate),(size-1-j)/(.075*rate));
+      wav.setInt16(44+2*(start+j),Math.round(samples[j]*envelope*68000),true);
+    }
+  });
+  return new Blob([wav.buffer],{type:'audio/wav'});
+}
+function releaseDemoPlayer(d){
+  if(d.player){
+    const player=d.player;
+    d.player=null;
+    player.onended=player.onerror=null;
+    player.pause();player.removeAttribute('src');player.load();
+  }
+  if(d.url){URL.revokeObjectURL(d.url);d.url=null}
+}
+function showBeat(q,j,demo){
+  const pos=j%4;
+  $('#pulse').querySelectorAll('i').forEach((e,k)=>e.classList.toggle('lit',k===pos));
+  $('#beatLabel').textContent=(demo?'示范':j<4?'预备':'开始')+' '+(pos+1);
+  if(!demo)return;
+  const k=fingerAtBeat(q,j);
+  document.querySelectorAll('#music [data-beat]').forEach((g,i)=>g.classList.toggle('listening',i===k));
+  if(!real()&&!byEar())keys.forEach((e,i)=>e.classList.toggle('now',q.notes[k]===i));
+}
+function playDemo(q,gap){
+  const d=demonstration={beat:-1,frame:0};
+  function fail(){
+    if(demonstration!==d)return;
+    stopBeat();$('#demoError').hidden=false;
+  }
+  // Highlight from the player's actual clock, including a delayed first beat.
+  function watch(clock,onStall){
+    let last=-1,at=performance.now();
+    function paint(){
+      if(demonstration!==d)return;
+      const elapsed=clock();
+      if(elapsed>last){last=elapsed;at=performance.now()}
+      if(performance.now()-at>2200){onStall();return}
+      if(elapsed>=4*gap){stopBeat();return}
+      const beat=Math.floor(elapsed/gap);
+      if(beat>=0&&beat!==d.beat){d.beat=beat;showBeat(q,beat,true)}
+      d.frame=requestAnimationFrame(paint);
+    }
+    d.frame=requestAnimationFrame(paint);
+  }
+  // Fall back only before the first note, never replay a half-finished bar.
+  async function fallback(){
+    if(demonstration!==d||d.fallback)return;
+    if(d.beat>=0){fail();return}
+    d.fallback=true;
+    cancelAnimationFrame(d.frame);
+    releaseDemoPlayer(d);
+    try{
+      const ctx=ensureAudio();
+      d.watch=setTimeout(fail,2200);
+      if(ctx.state!=='running')await ctx.resume();
+      if(demonstration!==d)return;
+      clearTimeout(d.watch);
+      if(ctx.state!=='running'||ctx!==audio){fail();return}
+      const start=ctx.currentTime+demoLead;
+      q.notes.forEach((key,k)=>tone(key,start+beatOf(q,k)*gap,(beatOf(q,k+1)-beatOf(q,k))*gap));
+      watch(()=>ctx.currentTime-start,fail);
+    }catch{fail()}
+  }
+  try{
+    const session=navigator.audioSession;
+    if(session){d.previousType=session.type;session.type='playback';d.session=session}
+  }catch{}
+  try{
+    const player=d.player=new Audio();
+    d.url=URL.createObjectURL(demoWav(q,gap));
+    player.src=d.url;
+    player.onended=()=>{if(demonstration===d&&d.player===player)stopBeat()};
+    player.onerror=fallback;
+    watch(()=>player.currentTime-demoLead,fallback);
+    player.play()?.catch(fallback);
+  }catch{fallback()}
+}
 function runBeat(demo){
   const type=demo?'demo':'count';
   const same=beatMode===type;
   stopBeat();if(same||!current())return;
   beatMode=type;
   const q=current(), gap=60/Number($('#tempo').value), n=demo?4:8;
-  const dots=$('#pulse').querySelectorAll('i');
   $(demo?'#demo':'#countIn').textContent='停止';
+  if(demo&&data.sound){playDemo(q,gap);return}
   let t;
   if(data.sound){
     try{
@@ -1914,23 +2030,8 @@ function runBeat(demo){
     }catch{}
   }
   for(let j=0;j<n;j++){
-    const pos=j%4;
-    if(t!==undefined){
-      const at=t+j*gap;
-      if(demo){
-        const index=q.notes.findIndex((_,k)=>beatOf(q,k)===j);
-        if(index>=0)tone(q.notes[index],at,(q.notes.length===3&&index===(q.half??2)?2:1)*gap);
-      }else clickBeat(at,!pos);
-    }
-    later(()=>{
-      dots.forEach((e,k)=>e.classList.toggle('lit',k===pos));
-      $('#beatLabel').textContent=(demo?'示范':j<4?'预备':'开始')+' '+(pos+1);
-      if(demo){
-        const k=fingerAtBeat(q,j);
-        document.querySelectorAll('#music [data-beat]').forEach((g,i)=>g.classList.toggle('listening',i===k));
-        if(!real()&&!byEar())keys.forEach((e,i)=>e.classList.toggle('now',q.notes[k]===i));
-      }
-    },80+1000*j*gap);
+    if(t!==undefined)clickBeat(t+j*gap,j%4===0);
+    later(()=>showBeat(q,j,demo),80+1000*j*gap);
   }
   later(stopBeat,80+n*gap*1000);
 }
@@ -2528,7 +2629,7 @@ $('#micBar').onclick=()=>{if(solo())choose('mic')};
 // 如果后一个识谱页已保存新进度，先重新读档，防止旧题覆盖新成绩。
 let leavingCourse;
 window.addEventListener('pagehide',()=>{
-  pauseTrial();cancelMic();
+  pauseTrial();cancelMic();stopBeat();
   try{leavingCourse=localStorage.getItem(routeKey)}catch{}
 });
 window.addEventListener('pageshow',event=>{
