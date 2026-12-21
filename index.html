@@ -394,27 +394,37 @@ function store(){
 function newDay(){
   const date=day();
   if(state.date===date)return;
-  if(date>state.date&&state.stage<sets.length-1&&sets[state.stage].every(k=>state.notes[k].run>=3))state.stage++;
   state.date=date;state.total=0;
+}
+const stillLearning=k=>(state.notes[k].run||0)<3;
+function advanceIfReady(){
+  // 每次换题和恢复存档时检查。保留正在看提示、跟练或改错的题。
+  if(state.current?.help||state.stage>=sets.length-1||sets[state.stage].some(stillLearning))return;
+  state.stage++;
+  // 旧版即使已经达标，也可能预存了一道尚未作答的旧音题。
+  state.current=null;
 }
 function pick(){
   const keys=sets[state.stage],last=state.last;
   let candidates=keys.filter(k=>!last.length||keyIndex(k)!==keyIndex(last[0]));
+  // 第四个键先认识 B。独立试过它，再介绍中央 C 在低音谱上的写法。
+  const available=k=>k!=='F/7/'||state.notes[k].guided||state.notes['F/6/'].tries>0;
+  candidates=candidates.filter(available);
   const guide=candidates.find(k=>!state.notes[k].guided);
   if(guide)return {key:guide,help:'intro'};
-  if(state.stage>2){
-    // 大范围混练时优先补上很久没考的音；穿插两题后，再多给新音或错音一次机会。
-    const recent=last.slice(0,Math.ceil(keys.length*1.5));
-    const missing=candidates.filter(k=>!recent.includes(k));
-    const practice=candidates.filter(k=>state.notes[k].run<3&&k!==last[1]);
-    if(missing.length)candidates=missing;
-    else if(practice.length&&Math.random()<.45)candidates=practice;
-  }
+  // 不让纯随机一直漏掉还没认稳的音。隔了四题就优先复习，同时照顾久未出现的旧音。
+  const due=candidates.filter(k=>stillLearning(k)&&!last.slice(0,4).includes(k));
+  const recent=last.slice(0,Math.ceil(keys.length*1.5));
+  const missing=state.stage>2?candidates.filter(k=>!recent.includes(k)):[];
+  const practice=candidates.filter(k=>stillLearning(k)&&k!==last[1]);
+  if(due.length)candidates=due;
+  else if(missing.length)candidates=missing;
+  else if(state.stage>2&&practice.length&&Math.random()<.45)candidates=practice;
   // 不连续考同一个白键；答错的音隔开复习。避免两个音固定来回切换。
   const weights=candidates.map(k=>{
     const n=state.notes[k],age=last.indexOf(k);
     const recent=last[1]&&keyIndex(last[1])===keyIndex(k);
-    const focus=n.review?3:n.run<3?1.6:1;
+    const focus=n.review?3:stillLearning(k)?1.6:1;
     const centralC=keyIndex(k)===7&&state.stage>0;
     return focus*(age<0||age>=8?3:1)*(recent ? .56 : 1)*(centralC ? .5 : 1);
   });
@@ -478,6 +488,7 @@ function display(){
     title='找对了 · '+keyName(i);
   }else if(help){
     title=instruction(help==='intro'?'先找':'请弹',i);
+    if(help==='intro'&&state.stage>0&&i!==7)title='新音 · '+title;
     detail=describe(key);
     if(wrong!=null){
       title=instruction('再试试',i);
@@ -504,6 +515,7 @@ function display(){
 }
 function next(){
   newDay();
+  advanceIfReady();
   buildPiano();
   if(!state.current)state.current=pick();
   changing=false;
