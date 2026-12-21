@@ -405,6 +405,9 @@ for(let offset=3;offset<=7;offset++){
   sets.push(sets.at(-1).concat('F/'+(7-offset)+'/'));
 }
 const keyIndex=s=>Number(s.split('/')[1]);
+// 初始三个音一起认。之后每阶段只新增一个琴键，低音谱的中央 C 仍是原来的键。
+const newKeys=sets.map((keys,i)=>i===0?null:
+  keys.find(k=>!sets[i-1].some(old=>keyIndex(old)===keyIndex(k))));
 const keyName=i=>i===7?'中央 C':i===0?'左边的 C':i===14?'右边的 C':'CDEFGAB'[i%7];
 const instruction=(verb,i)=>verb+(i%7?' ':'')+keyName(i);
 function day(){
@@ -476,6 +479,8 @@ function scoreSkill(key,mode,ok,ms){
   const book=state.notes[key].skills??={};
   const r=book[mode]??={samples:[]};
   const due=evidence(r).due;
+  // 通过隔天复查后，即使日后生疏，也作为旧音加强复习。
+  if(r.confirmed)r.wasMastered=true;
   const sample=ok?ms:null;
   r.addScore=nextAddScore(addScore(r),sample,r.samples.at(-1),r.samples.at(-2));
   r.samples.push(sample);
@@ -580,39 +585,76 @@ function advanceIfReady(){
   // 旧版即使已经达标，也可能预存了一道尚未作答的旧音题。
   state.current=null;
 }
+function newShare(note){
+  if(!note||note.stats.mastered||note.record?.wasMastered)return 0;
+  if(!note.passed)return 40;
+  // 达到加音标准后，按最近 20 次里 1 秒内弹对的次数逐步降低占比。
+  return note.stats.fast>=12 ? 10 : note.stats.fast>=6 ? 20 : 30;
+}
+function pickGroup(notes,mode){
+  const focus=notes.find(n=>n.key===newKeys[state.stage]);
+  const share=newShare(focus);
+  if(!share)return notes.filter(n=>n.allowed);
+  const old=notes.filter(n=>n!==focus);
+  const weak=old.filter(n=>!n.stats.mastered),known=old.filter(n=>n.stats.mastered);
+  const groups=[[focus],weak,known];
+  // 新音降频后，空出的题按旧音数量分配。缺少一组时，剩余题都给另一组。
+  let review=35+(40-share)*weak.length/old.length;
+  if(!weak.length)review=0;
+  else if(!known.length)review=100-share;
+  // 一组只有一个物理键时留出随机穿插的余地，避免每隔一题都能猜到它。
+  if(weak.length&&weak.every(n=>n.pitch===weak[0].pitch))review=Math.min(review,45);
+  const targets=[share,review,100-share-review];
+  // 分组先累计应出的题量，再随机选组。上题刚弹过的键不能连出，缺的份额留到后面补。
+  const id=[state.date,state.stage,mode,!!weak.length,!!known.length].join('/');
+  if(state.mix?.id!==id)state.mix={id,balance:[0,0,0]};
+  const balance=state.mix.balance;
+  let chosen=-1,best=-Infinity;
+  groups.forEach((group,i)=>{
+    balance[i]+=targets[i];
+    if(!group.some(n=>n.allowed))return;
+    const score=balance[i]+Math.random()*135;
+    if(score>best){best=score;chosen=i}
+  });
+  balance[chosen]-=100;
+  return groups[chosen].filter(n=>n.allowed);
+}
 function pick(){
-  const keys=sets[state.stage],last=state.last;
-  const mode=practiceMode();
-  let candidates=keys.filter(k=>!last.length||keyIndex(k)!==keyIndex(last[0]));
-  // 第四个键先认识 B。独立试过它，再介绍中央 C 在低音谱上的写法。
-  const available=k=>k!=='F/7/'||state.notes[k].guided||state.notes['F/6/'].tries>0;
-  candidates=candidates.filter(available);
-  const guide=candidates.find(k=>!state.notes[k].guided);
+  const keys=sets[state.stage],last=state.last,mode=practiceMode();
+  const previous=last.length?keyIndex(last[0]):-1;
+  // 首次示范不占随机练习的份额。独立试过 B 后，再介绍中央 C 的低音谱写法。
+  const guide=keys.find(k=>!state.notes[k].guided&&keyIndex(k)!==previous&&
+    (k!=='F/7/'||state.notes['F/6/'].tries>0));
   if(guide)return {key:guide,help:'intro'};
-  // 不让纯随机一直漏掉还没认稳的音。隔了四题就优先复习，同时照顾久未出现的旧音。
-  const due=candidates.filter(k=>stillLearning(k)&&!last.slice(0,4).includes(k));
-  const recent=last.slice(0,Math.ceil(keys.length*1.5));
-  const missing=state.stage>2?candidates.filter(k=>!recent.includes(k)):[];
-  const practice=candidates.filter(k=>stillLearning(k)&&k!==last[1]);
-  // 隔天复查混在正常出题里，不提前透露音名。两次复查之间留出别的琴键。
-  const reviews=candidates.filter(k=>evidence(recordFor(k,mode)).due&&
-    !last.slice(0,2).some(prev=>keyIndex(k)===keyIndex(prev)));
+  const notes=keys.filter(k=>state.notes[k].guided).map(key=>{
+    const record=recordFor(key,mode),pitch=keyIndex(key);
+    return {key,pitch,record,stats:evidence(record),passed:addScore(record)>=addGoal,
+      allowed:pitch!==previous,age:last.indexOf(key)};
+  });
+  // 两种写法都练熟后，共用中央 C 上次出现的位置，避免当成两个久未弹过的键。
+  const middle=notes.filter(n=>n.pitch===7);
+  if(middle.length===2&&middle.every(n=>n.stats.mastered)){
+    const age=last.findIndex(k=>keyIndex(k)===7);
+    for(const n of middle)n.age=age;
+  }
+  let candidates=pickGroup(notes,mode);
+  // 先定组，再在组内穿插隔天复查、生疏的音和较久没出现的音。
+  const reviews=candidates.filter(n=>n.stats.due&&(!last[1]||keyIndex(last[1])!==n.pitch));
+  const missing=candidates.filter(n=>n.age<0||n.age>=Math.ceil(keys.length*1.5));
+  const practice=candidates.filter(n=>!n.passed&&(n.age<0||n.age>=4));
   if(reviews.length&&(reviews.length>3||Math.random()<.75))candidates=reviews;
-  else if(due.length)candidates=due;
+  else if(practice.length&&Math.random()<.65)candidates=practice;
   else if(missing.length)candidates=missing;
-  else if(state.stage>2&&practice.length&&Math.random()<.45)candidates=practice;
-  // 不连续考同一个白键；答错的音隔开复习。避免两个音固定来回切换。
-  const weights=candidates.map(k=>{
-    const n=state.notes[k],age=last.indexOf(k);
-    const recent=last[1]&&keyIndex(last[1])===keyIndex(k);
-    const r=recordFor(k,mode),{count,hits,fast,mastered}=evidence(r);
+  const weights=candidates.map(({key,pitch,record,stats,passed,age})=>{
+    const {count,hits,fast,mastered}=stats;
     const weak=count>0&&(hits<count*.95||fast<count*.8);
-    const focus=n.review ? 3 : addScore(r)<addGoal ? 2.6 : weak ? 2 : r?.lastDay<state.date ? 1.6 : mastered ? .7 : 1;
-    const centralC=keyIndex(k)===7&&state.stage>0;
-    return focus*(age<0||age>=8?3:1)*(recent ? .56 : 1)*(centralC ? .5 : 1);
+    const weight=state.notes[key].review ? 3 : !passed ? 2.6 : weak ? 2 : record?.lastDay<state.date ? 1.6 : mastered ? .7 : 1;
+    const recent=last[1]&&keyIndex(last[1])===pitch;
+    return weight*(age<0||age>=8?3:1)*(recent ? .56 : 1)*(pitch===7&&state.stage>0 ? .5 : 1);
   });
   let ticket=Math.random()*weights.reduce((a,b)=>a+b,0);
-  return {key:candidates.find((k,i)=>(ticket-=weights[i])<0)||candidates[0],help:''};
+  const chosen=candidates.find((n,i)=>(ticket-=weights[i])<0)||candidates[0];
+  return {key:chosen.key,help:''};
 }
 function mark(succeeded,mode,ms){
   const {key}=state.current,n=state.notes[key];
