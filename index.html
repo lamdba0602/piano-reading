@@ -75,6 +75,8 @@ h2{font-weight:650;font-size:clamp(23px,3.3vw,30px);margin:0;line-height:1.38;le
   border-radius:0 0 5px 5px;
   box-shadow:0 3px 4px #17232042,inset 0 -8px 1px #101211,inset 0 -10px 1px #3c403d;
 }
+.full .key.black{width:calc(58% / 15)}
+.full .key:not(.target):not(.good) span{font-size:clamp(10px,1.6vw,13px);white-space:normal;width:100%}
 .key:focus-visible{outline-offset:-4px}
 .key span{
   color:#707c76;position:absolute;left:50%;transform:translateX(-50%);bottom:11%;font-weight:550;
@@ -351,9 +353,14 @@ const STORE='piano.reading.single.v1';
 const treble=['G/7/','G/8/','G/9/'];
 // 一次最多增加一个白键。低音谱上的中央 C 单独认，选题时仍视为同一个键。
 const sets=[treble,treble.concat('F/6/','F/7/'),treble.concat('F/6/','F/7/','F/5/')];
+// 保持前三档和已存的阶段编号，从第三个白键起，左右交替向外扩展到 C3 和 C5。
+for(let offset=3;offset<=7;offset++){
+  sets.push(sets.at(-1).concat('G/'+(7+offset)+'/'));
+  sets.push(sets.at(-1).concat('F/'+(7-offset)+'/'));
+}
 const keyIndex=s=>Number(s.split('/')[1]);
-const keyName=i=>i===7?'中央 C':'CDEFGAB'[i%7];
-const instruction=(verb,i)=>verb+(i===7?'':' ')+keyName(i);
+const keyName=i=>i===7?'中央 C':i===0?'左边的 C':i===14?'右边的 C':'CDEFGAB'[i%7];
+const instruction=(verb,i)=>verb+(i%7?' ':'')+keyName(i);
 function day(){
   const now=new Date();
   return [now.getFullYear(),now.getMonth()+1,now.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
@@ -371,9 +378,15 @@ function initial(){
   }
   return {notes,stage:0,date:day(),total:0,last:[],current:null};
 }
-const saved=read(STORE);
-const state=sets[saved?.stage]&&sets.at(-1).every(k=>saved.notes?.[k])&&Array.isArray(saved.last)&&
-  (!saved.current||sets[saved.stage].includes(saved.current.key))?saved:initial();
+function loadPractice(){
+  const saved=read(STORE),base=initial();
+  if(!Number.isInteger(saved?.stage)||!sets[saved.stage]||!Array.isArray(saved.last))return base;
+  const active=sets[saved.stage];
+  if(!active.every(k=>saved.notes?.[k])||(saved.current&&!active.includes(saved.current.key)))return base;
+  // 五键版只保存了六个谱位。补齐新音，保留旧音的成绩、当天次数和未完成的题。
+  return {...saved,notes:{...base.notes,...saved.notes}};
+}
+const state=loadPractice();
 function store(){
   try{localStorage.setItem(STORE,JSON.stringify(state));$('#warning').hidden=true}
   catch{$('#warning').hidden=false}
@@ -386,16 +399,24 @@ function newDay(){
 }
 function pick(){
   const keys=sets[state.stage],last=state.last;
-  const candidates=keys.filter(k=>!last.length||keyIndex(k)!==keyIndex(last[0]));
+  let candidates=keys.filter(k=>!last.length||keyIndex(k)!==keyIndex(last[0]));
   const guide=candidates.find(k=>!state.notes[k].guided);
   if(guide)return {key:guide,help:'intro'};
+  if(state.stage>2){
+    // 大范围混练时优先补上很久没考的音；穿插两题后，再多给新音或错音一次机会。
+    const recent=last.slice(0,Math.ceil(keys.length*1.5));
+    const missing=candidates.filter(k=>!recent.includes(k));
+    const practice=candidates.filter(k=>state.notes[k].run<3&&k!==last[1]);
+    if(missing.length)candidates=missing;
+    else if(practice.length&&Math.random()<.45)candidates=practice;
+  }
   // 不连续考同一个白键；答错的音隔开复习。避免两个音固定来回切换。
   const weights=candidates.map(k=>{
     const n=state.notes[k],age=last.indexOf(k);
     const recent=last[1]&&keyIndex(last[1])===keyIndex(k);
     const focus=n.review?3:n.run<3?1.6:1;
     const centralC=keyIndex(k)===7&&state.stage>0;
-    return focus*(age<0?3:1)*(recent ? .56 : 1)*(centralC ? .5 : 1);
+    return focus*(age<0||age>=8?3:1)*(recent ? .56 : 1)*(centralC ? .5 : 1);
   });
   let ticket=Math.random()*weights.reduce((a,b)=>a+b,0);
   return {key:candidates.find((k,i)=>(ticket-=weights[i])<0)||candidates[0],help:''};
@@ -412,7 +433,13 @@ function mark(succeeded){
 let changing=false;
 const buttons=new Map();
 function buildPiano(){
-  const whites=Array.from({length:11},(_,j)=>midiFor(j+3));
+  // 最初的键盘是 F3–B4。练到边界以外才延展，整轮保持琴键位置不动。
+  const full=sets[state.stage].some(k=>keyIndex(k)<3||keyIndex(k)>13);
+  const piano=$('#piano');
+  if(buttons.size&&piano.classList.contains('full')===full)return;
+  if(buttons.size){buttons.clear();piano.replaceChildren()}
+  piano.classList.toggle('full',full);
+  const whites=Array.from({length:full?15:11},(_,j)=>midiFor(full?j:j+3));
   for(let m=whites[0];m<=whites.at(-1);m++){
     const b=document.createElement('button'),black=!whites.includes(m);
     b.type='button';b.className=black?'key black':'key';
@@ -424,24 +451,24 @@ function buildPiano(){
       if(!mic)playKey(m);
       answer(m);
     };
-    $('#piano').append(b);buttons.set(m,b);
+    piano.append(b);buttons.set(m,b);
   }
 }
 function describe(key){
   const i=keyIndex(key);
   if(i===7)return key[0]==='G'?'看琴中央的两个黑键，找紧挨它们左边的白键。':'换到低音谱，还是同一个中央 C。';
-  return '中央 C '+(i<7?'左':'右')+'边的第'+(Math.abs(i-7)===1?'一':'二')+'个白键。';
+  return '中央 C '+(i<7?'左':'右')+'边的第'+'零一二三四五六七'[Math.abs(i-7)]+'个白键。';
 }
 function display(){
   const {key,help,wrong}=state.current,i=keyIndex(key),high=key[0]==='G',m=midiFor(i);
-  const y=150-place(i,high).step*11.5;
+  const {step,description}=place(i,high),y=150-step*11.5;
   const score=$('#score');
-  score.setAttribute('aria-label',place(i,high).description+'上的音');
+  score.setAttribute('aria-label',description+'上的音');
   score.innerHTML=staffLines(442,150,23,high)+
     (i===7?'<path d="M202 '+y+'h52" stroke="currentColor" stroke-width="2.2"/>':'')+
     '<g id="symbol"><path d="M241 '+(y-2)+'v-74" stroke="currentColor" stroke-width="2.9" stroke-linecap="round"/>'+
     '<ellipse fill="currentColor" cx="228" cy="'+y+'" rx="15.3" ry="10.6" transform="rotate(-22 228 '+y+')"/></g>';
-  if(!high)$('#symbol').setAttribute('transform','rotate(180 228 '+y+')');
+  if(step>=4)$('#symbol').setAttribute('transform','rotate(180 228 '+y+')');
   const show=!!help||changing;
   $('#total').textContent=state.total;
   $('#hint').hidden=show;
@@ -477,6 +504,7 @@ function display(){
 }
 function next(){
   newDay();
+  buildPiano();
   if(!state.current)state.current=pick();
   changing=false;
   display();store();
@@ -500,7 +528,7 @@ function answer(m){
   }
   if(!q.help)mark(true);
   state.notes[q.key].guided=true;
-  state.last=[q.key,...state.last].slice(0,8);
+  state.last=[q.key,...state.last].slice(0,state.stage>2?24:8);
   state.total++;
   changing=true;display();
   // 落键就保存。下一题替换整幅谱面，没有跨题的动画或悬浮提示。
@@ -636,7 +664,7 @@ document.addEventListener('visibilitychange',()=>{
   if(!changing&&state.date!==day())next();
 });
 window.addEventListener('pagehide',()=>stopMic());
-buildPiano();status(idleText);next();
+status(idleText);next();
 
 })();
 </script>
