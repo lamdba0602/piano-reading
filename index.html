@@ -301,25 +301,73 @@ main.onMap{justify-content:flex-start;width:min(100%,900px)}
   .today{padding:14px;gap:10px}.today b{font-size:18px}.today span{font-size:14px}
   .today i{padding:10px 13px}
 }
+/* 进度 */
+.bar{display:block;position:relative;height:6px;border-radius:4px;background:#e2e5dc;overflow:hidden}
+.bar u,.bar s{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--accent);transition:width .25s}
+.bar s{background:#7fc4a6;box-shadow:2px 0 var(--paper)}
+.pips{display:flex;gap:2px}
+.pips i{flex:1;height:5px;border-radius:2px;background:#d3d7cb}
+.pips i.on{background:var(--accent)}
+.overall{background:var(--paper);border:1px solid #e1e3da;border-radius:20px;padding:14px 18px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:20px;align-items:center;text-align:left;width:100%}
+.overall small{font-size:14px;color:var(--soft);display:block;line-height:1.5}
+.overall strong{font-size:38px;line-height:1.15;font-weight:680;color:var(--accent);font-variant-numeric:tabular-nums}
+.overall small.up,.hero .up{color:var(--accent);font-weight:650}
+.overall>svg:last-child{width:15px;height:15px;color:var(--accent)}
+.hero{display:flex;align-items:center;gap:16px;margin:2px 19px 8px}
+.hero strong{font-size:52px;line-height:1.1;font-weight:680;color:var(--accent);font-variant-numeric:tabular-nums}
+.hero span{display:block;font-size:16px;line-height:1.55;color:var(--soft)}
+#summary #progressBody>p{font-size:16px;color:var(--ink);margin:0 19px 12px}
+#summary #progressBody>p.quiet{font-size:14px;color:var(--soft)}
+#summary h3{font-size:16px;font-weight:650;margin:18px 19px 6px}
+#summary .pic{margin:0 19px 12px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--soft);margin-top:9px}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:13px;height:13px;border-radius:3px;border:1px solid #b9beb3}
+.days{display:flex;align-items:flex-end;gap:2px;margin:0 19px;border-bottom:0}
+.days div{flex:1;max-width:46px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+.days b{font-weight:650;color:var(--ink);line-height:1.6}
+.days u{width:min(22px,78%);background:var(--accent);border-radius:4px 4px 0 0}
+.days span{border-top:1px solid #c9cec2;width:100%;text-align:center;min-height:1.7em;line-height:1.7;white-space:nowrap}
+.step{display:inline-grid;grid-template-columns:62px 4.6em;gap:9px;align-items:center;text-align:left}
+#summary details{margin:14px 0 6px}
+#summary summary{padding:10px 19px;cursor:pointer;color:var(--accent);font-weight:600;font-size:15px}
+.pair{display:grid;grid-template-columns:1.2fr 1.2fr 1fr;margin:10px 14px 14px;text-align:center}
+.pair div+div{border-left:1px solid #e2e5dd}
+.pair span{font-size:14px;color:var(--soft)}
+.pair em{display:block;font-style:normal;font-size:16px;line-height:1.7;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pair em b{font-size:21px;font-weight:680;color:var(--accent)}
+.gain{display:grid;grid-template-columns:3.6em 1fr auto;gap:8px;align-items:baseline;margin:0 22px;padding:7px 0;border-bottom:1px solid #e5e7df;font-size:15px;text-align:left;font-variant-numeric:tabular-nums}
+.gain span{color:var(--soft)}
+.gain strong{color:var(--accent);font-weight:650}
+#recap p,#pass .gains p{margin:12px 22px 14px;font-size:15px;line-height:1.65;color:var(--soft);text-align:left}
+#recap h2:focus{outline:none}
+@media(max-width:570px){
+  .overall{gap:12px;padding:12px 14px}.overall strong{font-size:31px}
+  .step{grid-template-columns:42px 4.3em;gap:6px}
+}
 /* 关内进度 */
+#levelBar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:11px;align-items:center;margin:0 5px 9px}
+#levelBar .bar{height:11px;border-radius:7px}
+#levelBar .bar u,#levelBar .bar s{border-radius:7px}
+#levelBar b{font-size:20px;font-weight:680;color:var(--accent);min-width:2.6em;text-align:right;line-height:1.1;font-variant-numeric:tabular-nums}
+#nowLine .news{background:var(--accent);color:#fff;border-radius:8px;padding:2px 9px;font-weight:600;margin-left:6px;white-space:nowrap}
+.chip .pips{margin:3px 5px 0;gap:1px}
+.chip .pips i{height:5px;border-radius:1px}
+.chip.lit .pips i.on{background:#fff}
+@keyframes rise{40%{transform:translateY(-3px)}}
+.chip.just{animation:rise .13s}
+@media(prefers-reduced-motion:reduce){.chip.just{animation:none}.bar u,.bar s{transition:none}}
 #levelLine{display:flex;justify-content:space-between;gap:10px;font-size:15px;color:var(--soft);margin:8px 5px 7px;font-variant-numeric:tabular-nums}
 #levelLine b{color:var(--ink);font-weight:650}
 #chips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
 .chip{background:#eceee6;border-radius:9px;padding:4px 2px 6px;text-align:center;font-size:13px;line-height:1.35;color:var(--soft);font-weight:600}
-.chip em{display:block;font-style:normal;height:4px;border-radius:3px;background:#d6d9ce;margin:3px 6px 0;overflow:hidden}
-.chip em u{display:block;height:100%;background:#6fae93}
 .chip.fresh{color:var(--accent);box-shadow:inset 0 0 0 1px #9fcab7}
 .chip.lit{background:var(--accent);color:#fff;box-shadow:none}
-.chip.lit em{background:#ffffff40}.chip.lit em u{background:#fff}
+.chip.lit .pips i{background:#ffffff40}
 #nowLine{display:flex;justify-content:space-between;gap:10px;font-size:15px;color:var(--soft);margin:8px 5px 0;min-height:1.5em;font-variant-numeric:tabular-nums}
 #nowLine .good{color:var(--accent);font-weight:600}
 #nowLine .slow{color:#92501d;font-weight:600}
 #left b{color:var(--ink);font-weight:650}
-#slowest{margin:0 24px 14px;display:grid;gap:7px;font-size:15px;font-variant-numeric:tabular-nums}
-#slowest div{display:grid;grid-template-columns:3.4em 1fr 4em;align-items:center;gap:10px;text-align:left}
-#slowest div>:last-child{text-align:right}
-#slowest i{height:8px;border-radius:5px;background:#e6e8df;overflow:hidden}
-#slowest u{display:block;height:100%;background:var(--accent)}
 @media(max-width:570px){
   #nowLine{font-size:13px}
   #chips.many{grid-auto-flow:row;grid-template-columns:repeat(8,minmax(0,1fr))}
@@ -329,9 +377,59 @@ main.onMap{justify-content:flex-start;width:min(100%,900px)}
 @media(max-height:529px) and (min-width:571px){
   #levelTop{display:contents}
   #levelLine{align-items:center;margin:0 4px;font-size:13px}
+  #levelBar{display:none}
   #chips,#nowLine{grid-column:1/-1}
   #nowLine{margin:0 4px;font-size:13px}
   .chip{font-size:11px;white-space:nowrap;padding:2px 0 4px}
+}
+/* 冲分 */
+#runTop{font-variant-numeric:tabular-nums}
+#runTitle,#runMain,#runFoot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:7px 5px;font-size:15px;color:var(--soft)}
+#runTitle b{color:var(--ink);font-weight:650}
+#runScore{font-size:44px;line-height:1.1;font-weight:700;color:var(--accent);letter-spacing:-.01em}
+#runCombo{display:grid;grid-template-columns:auto auto;gap:3px 12px;align-items:baseline;text-align:right;min-width:172px}
+#runCombo strong{font-size:18px;color:var(--ink);font-weight:650}
+#runCombo em{font-style:normal;font-size:30px;line-height:1;font-weight:700;color:#8a938d}
+#runCombo em.f2,#runCombo em.f3{color:var(--accent)}
+#runCombo em.f4,#runCombo em.f5{color:#b06d00}
+#runCombo .pips{grid-column:1/-1}
+#runLast{font-size:17px;min-height:1.6em}
+#runLast b,#runLast strong{color:var(--accent);font-weight:650}
+#runLast strong{font-size:20px;margin-left:4px}
+#runLast .slow{color:#92501d;font-weight:600}
+#runLast .news{background:#b06d00;color:#fff;border-radius:8px;padding:2px 9px;font-weight:600;margin-left:8px;font-size:15px}
+#runPace{text-align:right}
+#runPace b{color:var(--accent);font-weight:650}
+#over{text-align:center;font-variant-numeric:tabular-nums}
+.grade{font-size:62px;line-height:1;font-weight:750;margin:24px 0 2px;color:var(--soft)}
+.gS{color:#b06d00}.gA,.gB{color:var(--accent)}
+#over h2{margin:0 18px}#over h2:focus{outline:none}
+#overScore{font-size:50px;line-height:1.2;font-weight:700;color:var(--ink)}
+#over p{margin:2px 22px 10px;font-size:16px;line-height:1.65;color:var(--soft)}
+#over p b{color:var(--accent);font-weight:650}
+#over .metrics{margin:10px 10px 12px;grid-template-columns:1fr 1fr 1fr}
+#over .metrics b{font-size:24px}
+#overNotes{text-align:left}
+#over h3{font-size:15px;font-weight:650;margin:10px 22px 2px;text-align:left}
+#over .days{margin:0 22px 14px}
+#over .days div{max-width:none}
+.picks{display:flex;gap:10px;justify-content:space-between}
+.picks div{display:flex;flex:1;background:#e6e8df;border-radius:12px;padding:3px}
+.go .picks button{flex:1;min-height:40px;border-radius:10px;font-size:15px;background:none;color:var(--soft)}
+.go .picks button[aria-pressed=true]{background:var(--paper);color:var(--accent);box-shadow:0 1px 3px #26332322}
+.card .best{display:flex;justify-content:space-between;color:var(--ink);font-variant-numeric:tabular-nums}
+.card .best b{color:var(--accent);font-weight:700}
+.card .bar{margin-top:auto}
+#sheet .top{display:flex;justify-content:space-between;margin:0 19px 12px;font-size:16px}
+@media(max-width:570px){
+  #runScore{font-size:34px}#runTitle,#runFoot{font-size:13px}#runLast{font-size:15px}#runLast strong{font-size:17px}
+  #runCombo{min-width:140px}#runCombo em{font-size:25px}#runCombo strong{font-size:16px}
+}
+@media(max-height:529px) and (min-width:571px){
+  #runTop{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr auto;gap:0 16px;align-items:center}
+  #runTitle{margin:0 4px;font-size:13px;gap:12px}#runMain{margin:0;justify-content:flex-end;gap:18px}#runBar{display:none}
+  #runFoot{grid-column:1/-1;margin:0 4px;font-size:13px}#runLast{font-size:14px}#runLast strong{font-size:15px}
+  #runScore{font-size:26px}#runCombo em{font-size:20px}#runCombo strong{font-size:14px}
 }
 /* 关卡说明与过关 */
 #sheet p,#pass p{margin:0 19px 12px;font-size:16px;line-height:1.6}
@@ -365,11 +463,17 @@ main.onMap{justify-content:flex-start;width:min(100%,900px)}
       <h1>看谱找键</h1>
     </div>
     <button type="button" id="today" aria-haspopup="dialog" aria-controls="summary">
-      今天 <span id="total">0</span> 次 · 已熟 <span id="learned">0/15</span>
+      今天 <span id="total">0</span> 次 · 总进度 <span id="learned">0%</span>
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
     </button>
   </header>
-  <div id="levelTop" hidden><div id="levelLine"></div><div id="chips"></div><div id="nowLine"><span id="lastOne"></span><span id="left"></span></div></div>
+  <div id="levelTop" hidden><div id="levelLine"></div><div id="levelBar"><i class="bar"><u></u><s></s></i><b></b></div><div id="chips"></div><div id="nowLine"><span id="lastOne"></span><span id="left"></span></div></div>
+  <div id="runTop" hidden>
+    <div id="runTitle"></div>
+    <i class="bar" id="runBar"><u></u></i>
+    <div id="runMain"><div id="runScore">0</div><div id="runCombo"></div></div>
+    <div id="runFoot"><span id="runLast"></span><span id="runPace"></span></div>
+  </div>
   <div id="mixTop" hidden>
   <div class="roundBar">
     <label class="goalPicker" id="goalPicker">
@@ -394,6 +498,7 @@ main.onMap{justify-content:flex-start;width:min(100%,900px)}
   </div>
   <section id="map" aria-label="选择关卡">
     <button type="button" class="today" id="suggest"></button>
+    <button type="button" class="overall" id="overall" aria-haspopup="dialog"></button>
     <div class="modes"><span id="dayNote"></span>
       <div role="group" aria-label="查看哪种成绩"><button type="button" data-mode="piano">真琴</button><button type="button" data-mode="screen">屏幕</button></div>
     </div>
@@ -427,16 +532,20 @@ main.onMap{justify-content:flex-start;width:min(100%,900px)}
 </main>
 <dialog id="summary" aria-labelledby="summaryTitle">
   <header>
-    <h2 id="summaryTitle">逐音进度</h2>
+    <h2 id="summaryTitle">我的进步</h2>
     <button type="button" id="closeSummary" autofocus>关闭</button>
   </header>
+  <div id="progressBody"></div>
   <button type="button" id="lastInSummary" hidden>查看上轮小结 ›</button>
+  <details><summary>长期成绩明细</summary>
   <table>
     <thead><tr><th>音</th><th>准确率</th><th>用时</th><th>1 秒内</th><th>练熟进度</th></tr></thead>
     <tbody id="noteRows"></tbody>
   </table>
+  <p id="strict"></p>
   <p>最近 20 次至少答对 19 次，至少 16 次在 1 秒内弹对。隔天复查 3 次，全对且至少 2 次在 1 秒内，才算练熟。<br>
   用时取独立答对的中位数。中央 C 两种谱号都要认准，合计一个键。</p>
+  </details>
 </dialog>
 <dialog id="sheet" aria-labelledby="sheetTitle">
   <header>
@@ -444,14 +553,31 @@ main.onMap{justify-content:flex-start;width:min(100%,900px)}
     <button type="button" id="closeSheet">关闭</button>
   </header>
   <div id="sheetBody"></div>
-  <div class="go"><button type="button" class="main" id="goPiano">用真琴练</button><button type="button" id="goScreen">点屏幕练</button></div>
+  <div class="go"><div class="picks"><div role="group" aria-label="用什么弹"><button type="button" data-input="piano">真琴</button><button type="button" data-input="screen">屏幕</button></div>
+    <div role="group" aria-label="一局多少个音"><button type="button" data-length="50">50 音</button><button type="button" data-length="300">300 音</button></div></div>
+    <button type="button" class="main" id="goRun">冲分</button><button type="button" id="goPractice">不计分，慢慢练</button></div>
 </dialog>
 <dialog id="pass" aria-labelledby="passTitle">
   <div id="passStars"></div>
   <h2 id="passTitle" tabindex="-1" autofocus></h2>
   <p id="passText"></p>
-  <div id="slowest"></div>
+  <div id="passGains" class="gains"></div>
   <div class="go"><button type="button" class="main" id="passGo"></button><button type="button" id="passStay"></button><button type="button" id="passMap">回到关卡</button></div>
+</dialog>
+<dialog id="over" aria-labelledby="overTitle">
+  <div id="overGrade" class="grade"></div>
+  <h2 id="overTitle" tabindex="-1" autofocus></h2>
+  <div id="overScore"></div>
+  <p id="overCompare"></p>
+  <div class="metrics" id="overStats"></div>
+  <p id="overNotes"></p>
+  <div id="overRuns"></div>
+  <div class="go"><button type="button" class="main" id="overAgain">再来一局</button><button type="button" id="overNext"></button><button type="button" id="overMap">回到关卡</button></div>
+</dialog>
+<dialog id="recap" aria-labelledby="recapTitle">
+  <header><h2 id="recapTitle" tabindex="-1" autofocus></h2></header>
+  <div id="recapBody"></div>
+  <div class="go"><button type="button" class="main" id="recapDone">好</button></div>
 </dialog>
 <dialog id="report" aria-labelledby="reportTitle">
   <header>
@@ -762,10 +888,10 @@ function masteredCount(mode){
   return [...byKey.values()].filter(Boolean).length;
 }
 function updateCount(){
-  const mastered=masteredCount(practiceMode());
+  const t=trackOf(practiceMode()),p=percentOf(t);
   $('#total').textContent=state.total;
-  $('#learned').textContent=mastered+'/15';
-  $('#today').setAttribute('aria-label','今天练了 '+state.total+' 次，已熟 '+mastered+' 个键，查看逐音进度');
+  $('#learned').textContent=p+'%';
+  $('#today').setAttribute('aria-label','今天练了 '+state.total+' 次，总进度 '+p+'%，查看我的进步');
 }
 function progressLabel(r,stats){
   if(stats.mastered)return '已练熟';
@@ -782,7 +908,9 @@ function showSummary(){
   newDay();updateCount();
   pauseRound();
   invalidateClock();
-  $('#summaryTitle').textContent=(mode==='piano'?'真琴':'屏幕')+' · 已练熟 '+masteredCount(mode)+' / 15 键';
+  $('#summaryTitle').textContent='我的进步 · '+(mode==='piano'?'真琴':'屏幕');
+  renderProgress(mode);
+  $('#strict').textContent='按下面这套更严的标准，已练熟 '+masteredCount(mode)+' / 15 个键。';
   $('#noteRows').innerHTML=allKeys.map(k=>{
     const r=recordFor(k,mode),stats=evidence(r);
     const {count,hits,fast,median}=stats,i=keyIndex(k);
@@ -801,7 +929,7 @@ $('#summary').onclose=()=>{
   if(mic?.ready)mic.from=Math.max(mic.from,mic.context.currentTime+.08);
 };
 
-// 关卡。每关只加入 2 到 3 个新音，前面学过的音全部留在题目里。
+// 关卡。认识最初几个音以后，每关只加一个新音，前面学过的音全部留在题目里。
 const parts=[
   ['右手 · 中央 C 往右','高音谱 C4 到 G4'],
   ['左手 · 中央 C 往左','低音谱 C4 到 F3'],
@@ -812,30 +940,45 @@ const levels=[
   {id:'r1',part:0,fresh:['G/7/','G/8/','G/9/'],
     hand:'右手 1 指（大拇指）放中央 C，2 指放 D，3 指放 E。',
     tip:'中央 C 带一条自己的小短线。D 贴在第一线下面，E 压在第一线上。'},
-  {id:'r2',part:0,fresh:['G/10/','G/11/'],
-    hand:'右手 1 指放中央 C，五根手指各管一个白键。F 是 4 指，G 是 5 指。',
-    tip:'G 在第二线，高音谱号的圆圈正好绕着这条线。先记住 G，它下面一格就是 F。'},
+  {id:'r2f',part:0,fresh:['G/10/'],
+    hand:'右手 1 指放中央 C，F 是 4 指。',
+    tip:'F 在第一间，夹在第一线和第二线中间。E 往上一格就是它。'},
+  {id:'r2',part:0,fresh:['G/11/'],
+    hand:'右手 1 指放中央 C，G 是 5 指，五根手指各管一个白键。',
+    tip:'G 在第二线，高音谱号的圆圈正好绕着这条线。'},
   {id:'r3',part:0,test:true,fresh:[],
     hand:'右手 1 指放中央 C，手不用移动。',
     tip:'眼睛尽量留在谱上，让手指自己去找。'},
-  {id:'l1',part:1,fresh:['F/7/','F/6/','F/5/'],
-    hand:'左手 1 指（大拇指）放中央 C，2 指放 B，3 指放 A。',
-    tip:'换成低音谱号。中央 C 跑到了谱表上方的小短线上，弹的还是同一个键。A 压在最上面的第五线。'},
-  {id:'l2',part:1,fresh:['F/4/','F/3/'],
-    hand:'左手 1 指放中央 C，G 是 4 指，F 是 5 指。',
-    tip:'F 在第四线，低音谱号的两个点正好夹着这条线。先记住 F，它上面一格就是 G。'},
+  {id:'l1b',part:1,fresh:['F/7/','F/6/'],
+    hand:'左手 1 指（大拇指）放中央 C，2 指放 B。',
+    tip:'换成低音谱号。中央 C 跑到了谱表上方的小短线上，弹的还是同一个键。B 贴在第五线上面。'},
+  {id:'l1',part:1,fresh:['F/5/'],
+    hand:'左手 1 指放中央 C，A 是 3 指。',
+    tip:'A 压在最上面的第五线。'},
+  {id:'l2g',part:1,fresh:['F/4/'],
+    hand:'左手 1 指放中央 C，G 是 4 指。',
+    tip:'G 在第四间，夹在第四线和第五线中间。'},
+  {id:'l2',part:1,fresh:['F/3/'],
+    hand:'左手 1 指放中央 C，F 是 5 指，五根手指各管一个白键。',
+    tip:'F 在第四线，低音谱号的两个点正好夹着这条线。'},
   {id:'l3',part:1,test:true,fresh:[],
     hand:'两手的 1 指都靠近中央 C，左手管低音谱，右手管高音谱。',
     tip:'每题先看谱号，再看音符位置。谱号一换，手也跟着换。'},
-  {id:'r4',part:2,fresh:['G/12/','G/13/'],
-    hand:'右手换个位置，1 指放 F，A 是 3 指，B 是 4 指。',
-    tip:'B 在正中间的第三线。A 在它下面一格，紧挨着 G 的上面。'},
+  {id:'r4a',part:2,fresh:['G/12/'],
+    hand:'右手换个位置，1 指放 F，A 是 3 指。',
+    tip:'A 在第二间，紧挨着 G 的上面。'},
+  {id:'r4',part:2,fresh:['G/13/'],
+    hand:'右手 1 指放 F，B 是 4 指。',
+    tip:'B 在正中间的第三线。'},
   {id:'r5',part:2,fresh:['G/14/'],
     hand:'右手 1 指放 F，5 指正好落在高音 C。',
     tip:'高音 C 在第三间，比中央 C 高一个八度。它没有小短线。'},
-  {id:'l4',part:3,fresh:['F/2/','F/1/'],
-    hand:'左手换个位置，5 指放低音 C，D 是 4 指，E 是 3 指。',
-    tip:'D 在正中间的第三线。E 在它上面一格，紧挨着 F 的下面。'},
+  {id:'l4e',part:3,fresh:['F/2/'],
+    hand:'左手换个位置，5 指放低音 C，E 是 3 指。',
+    tip:'E 在第三间，紧挨着 F 的下面。'},
+  {id:'l4',part:3,fresh:['F/1/'],
+    hand:'左手 5 指放低音 C，D 是 4 指。',
+    tip:'D 在正中间的第三线。'},
   {id:'l5',part:3,fresh:['F/0/'],
     hand:'左手 5 指放低音 C，1 指正好落在 G。',
     tip:'低音 C 在第二间，比中央 C 低一个八度。'},
@@ -931,6 +1074,12 @@ function settleLevel(mode){
   }
   return b.stars>before;
 }
+function fillNewLevels(){
+  // 旧版一关加两个音，拆开后多出来的关，按原来那一关补上过关记录。
+  const from={r2f:'r2',l1b:'l1',l2g:'l2',r4a:'r4',l4e:'l4'};
+  for(const all of Object.values(state.levels||{}))for(const [id,old] of Object.entries(from))
+    if(!all[id]&&all[old]?.stars)all[id]={stars:1,log:{}};
+}
 function seedLevels(){
   // 首次打开新版时，旧版已经连续 3 次在 2 秒内弹对的音，对应关卡直接给一颗星。
   if(state.levels)return;
@@ -974,6 +1123,170 @@ function pickLevel(){
   });
   let ticket=Math.random()*weights.reduce((x,y)=>x+y,0);
   return {key:group.find((k,i)=>(ticket-=weights[i])<0)||group[0],help:''};
+}
+
+// 进步记录。每个谱位有五档，从最近 5 次独立作答算出，一次只升降一档。
+const tierNames=['还没学','认得','弹准','2 秒内','1.5 秒内','1 秒内'];
+const tierMs=[0,0,0,2000,1500,1000];
+const tierColors=['#fff','#dcefe5','#b1ddc8','#7fc4a6','#3f9476','#106953'];
+function nextTier(t,samples){
+  const recent=samples.slice(-5),times=recent.filter(Number.isFinite),hits=times.length,ms=middleOf(times);
+  const fits=n=>n===1?hits>0:hits>=4&&(n===2||ms<=tierMs[n]);
+  if(t<5&&fits(t+1))return t+1;
+  // 偶尔失手不掉档。最近 5 次错了 3 次，或明显慢过这一档，才退一档。
+  if(t>=2&&recent.length-hits>=3||t>=3&&hits>=3&&ms>tierMs[t]*1.25)return t-1;
+  return t;
+}
+const tierSum=t=>allKeys.reduce((n,k)=>n+(t.tier[k]||0),0);
+const percentOf=t=>Math.round(100*tierSum(t)/(5*allKeys.length));
+function trackOf(mode){
+  const all=state.track??={};
+  let t=all[mode];
+  if(!t){
+    // 首次打开时用保留的最近 20 次补算档位，窗口里最早的几次当作对比起点。
+    t=all[mode]={tier:{},first:{},best:{},n:{},days:{}};
+    for(const k of allKeys){
+      const samples=recordFor(k,mode)?.samples||[],times=samples.filter(Number.isFinite);
+      if(!times.length)continue;
+      let step=0;
+      samples.forEach((_,i)=>{step=nextTier(step,samples.slice(0,i+1))});
+      t.tier[k]=step;t.first[k]=times.slice(0,5);t.best[k]=Math.min(...times);t.n[k]=times.length;
+    }
+    t.start={date:state.date,p:percentOf(t)};
+  }
+  if(t.today?.date!==state.date)t.today={date:state.date,p:percentOf(t)};
+  return t;
+}
+// 平时用时取最近 5 次弹对的中位数，不足 3 次不下结论。
+function usualMs(key,mode){
+  const times=(recordFor(key,mode)?.samples||[]).filter(Number.isFinite).slice(-5);
+  return times.length>=3?middleOf(times):null;
+}
+function firstMs(key,mode){
+  const t=trackOf(mode),s=t.first[key]||[];
+  return s.length>=3&&t.n[key]>=8?middleOf(s):null;
+}
+function trackAnswer(key,mode,ok,ms,usual){
+  // 在计入 samples 之后调用。返回这一次值得告诉用户的变化。
+  const t=trackOf(mode),before=t.tier[key]||0;
+  const news={};
+  if(ok){
+    const times=t.first[key]??=[];
+    if(times.length<5)times.push(ms);
+    t.n[key]=(t.n[key]||0)+1;
+    if(t.n[key]>5&&ms<t.best[key])news.best=true;
+    t.best[key]=Math.min(ms,t.best[key]??Infinity);
+    if(usual!==null&&usual-ms>=150)news.faster=usual-ms;
+  }
+  t.tier[key]=nextTier(before,recordFor(key,mode).samples);
+  if(t.tier[key]>before)news.up=t.tier[key];
+  const d=t.days[state.date]??={n:0};
+  d.n++;d.p=percentOf(t);
+  const dates=Object.keys(t.days).sort();
+  if(dates.length>60)delete t.days[dates[0]];
+  return news;
+}
+// 一次练习的起点。离开或过关时拿来对比。
+let visit=null;
+function startVisit(mode){
+  const t=trackOf(mode),b=peekBook(level,mode);
+  visit={mode,n:0,ok:0,stars:b.stars,level:levelPercent(level,b),total:percentOf(t),tier:{...t.tier},ms:{},times:{}};
+  for(const k of level.keys)visit.ms[k]=usualMs(k,mode);
+}
+function visitAnswer(key,mode,ok,ms){
+  if(visit?.mode!==mode)startVisit(mode);
+  visit.n++;
+  if(ok)visit.ok++;
+  if(ok&&Number.isFinite(ms))(visit.times[key]??=[]).push(ms);
+}
+function visitChanges(){
+  const rows=[];
+  for(const [k,times] of Object.entries(visit.times)){
+    // 刚学的音没有以前的成绩，用这次最开始的 3 次作起点。
+    const before=visit.ms[k]??(times.length>=6?middleOf(times.slice(0,3)):null),now=usualMs(k,visit.mode);
+    if(before!==null&&now!==null&&times.length>=3)rows.push({k,before,now,gain:before-now});
+  }
+  return rows.sort((a,b)=>b.gain-a.gain);
+}
+function changesHtml(){
+  const rows=visitChanges(),faster=rows.filter(a=>a.gain>=100),slower=rows.filter(a=>a.gain<=-100);
+  const t=trackOf(visit.mode),ups=level.keys.filter(k=>(t.tier[k]||0)>(visit.tier[k]||0));
+  let s=faster.slice(0,4).map(a=>'<div class="gain"><b>'+chipName(a.k)+'</b><span>'+(a.before/1000).toFixed(2)+' → '+secondsText(a.now)+
+    '</span><strong>快了 '+(a.gain/1000).toFixed(2)+'</strong></div>').join('');
+  const notes=[];
+  if(ups.length)notes.push('升档的音：'+ups.slice(0,5).map(k=>chipName(k)+' 到「'+tierNames[t.tier[k]]+'」').join('，')+(ups.length>5?'，等 '+ups.length+' 个':'')+'。');
+  if(!faster.length)notes.push(rows.length?'速度和开始时差不多。':'题数还少，速度下次再比。');
+  if(slower.length)notes.push(slower.slice(0,3).map(a=>chipName(a.k)).join('、')+' 比开始时慢了一点。');
+  if(notes.length)s+='<p>'+notes.join('<br>')+'</p>';
+  return s;
+}
+const stepText=(from,to,unit='%')=>to>from?from+unit+' → <b>'+to+unit+'</b>':'<b>'+to+unit+'</b>';
+function openRecap(){
+  const l=level,b=peekBook(l,visit.mode),t=trackOf(visit.mode);
+  const gained=b.stars>visit.stars;
+  $('#recapTitle').textContent='这次练了 '+visit.n+' 题';
+  $('#recapBody').innerHTML='<div class="pair"><div><span>第 '+l.n+' 关'+(b.stars?'，第 '+Math.min(3,b.stars+1)+' 颗星':'')+'</span><em>'+
+    stepText(gained?0:visit.level,levelPercent(l,b))+'</em></div><div><span>总进度</span><em>'+stepText(visit.total,percentOf(t))+'</em></div><div><span>一次弹对</span><em><b>'+
+    Math.round(100*visit.ok/visit.n)+'%</b></em></div></div>'+changesHtml();
+  $('#recap').showModal();
+}
+// 本关进度。每个音按要求的次数分格，已经又准又快的格子占全部格子的比例。
+function goodSteps(l,b,k){
+  const q=quota(l,k),left=stepsLeft(l,b,k),limit=limitFor(l,b.stars);
+  if(!left)return q;
+  return Math.min(q-left,(b.log[k]?.s||[]).slice(-q).filter(ms=>ms!==null&&ms<=limit).length);
+}
+function levelPercent(l,b){
+  if(b.stars===3||b.stars===2&&b.review!==state.date)return 100;
+  const all=l.keys.reduce((n,k)=>n+quota(l,k),0);
+  return Math.floor(100*l.keys.reduce((n,k)=>n+goodSteps(l,b,k),0)/all);
+}
+const bar=(p,from=p)=>'<i class="bar"><u style="width:'+p+'%"></u>'+(from<p?'<s style="width:'+from+'%"></s>':'')+'</i>';
+const pips=(n,of,cls='')=>'<span class="pips '+cls+'" aria-hidden="true">'+Array.from({length:of},(_,i)=>'<i'+(i<n?' class="on"':'')+'></i>').join('')+'</span>';
+function heatPiano(mode){
+  const t=trackOf(mode);
+  let s='';
+  for(let i=0;i<15;i++){
+    // 中央 C 有两种写法，颜色取两种的平均档。
+    const steps=allKeys.filter(k=>keyIndex(k)===i).map(k=>t.tier[k]||0);
+    const step=Math.floor(steps.reduce((a,b)=>a+b,0)/steps.length);
+    s+='<rect x="'+(i*20+1)+'" y="1" width="19" height="78" rx="2.5" fill="'+tierColors[step]+'" stroke="#b9beb3"/>'+
+      '<text x="'+(i*20+10.5)+'" y="71" text-anchor="middle" font-size="11" font-weight="600" fill="'+(step>=4?'#fff':'#3d4a45')+'">'+'CDEFGAB'[i%7]+'</text>';
+  }
+  for(let i=0;i<14;i++)if(![2,6].includes(i%7))s+='<rect x="'+(i*20+14.5)+'" y="1" width="12" height="44" rx="2" fill="#303432"/>';
+  return '<svg class="mini" viewBox="0 0 302 80" aria-hidden="true">'+s+'</svg>';
+}
+// 离下一档最近的音。只有速度一项没到时才说得出具体差多少。
+function nearestStep(mode){
+  const t=trackOf(mode);
+  return allKeys.filter(k=>t.tier[k]>=2&&t.tier[k]<5&&usualMs(k,mode)!==null)
+    .map(k=>({k,to:t.tier[k]+1,gap:usualMs(k,mode)-tierMs[t.tier[k]+1]}))
+    .filter(a=>a.gap>0).sort((a,b)=>a.gap-b.gap)[0];
+}
+const shortDate=d=>Number(d.slice(5,7))+'/'+Number(d.slice(8));
+function dayChart(t){
+  const days=Object.entries(t.days).sort(([a],[b])=>a<b?-1:1).slice(-14);
+  if(days.length<2)return '<p class="quiet">从今天起每天记一笔，下次练习就能看到变化。</p>';
+  const label=days.map(([d,a])=>shortDate(d)+' '+a.p+'%').join('，');
+  return '<h3>每个练习日的总进度</h3><div class="days" role="img" aria-label="'+label+'">'+days.map(([d,a],i)=>
+    '<div title="'+shortDate(d)+' · '+a.p+'% · '+a.n+' 题"><b>'+(i===0||i===days.length-1?a.p+'%':'')+'</b><u style="height:'+Math.max(2,a.p*.8)+'px"></u><span>'+
+    (days.length<8||i===0||i===days.length-1||i%3===0&&i<days.length-2?shortDate(d):'')+'</span></div>').join('')+'</div>';
+}
+function renderProgress(mode){
+  const t=trackOf(mode),p=percentOf(t),today=p-t.today.p,all=p-t.start.p,near=nearestStep(mode);
+  const diff=(n,label)=>'<span class="'+(n>0?'up':'')+'">'+label+' '+(n>0?'+':'')+n+'%</span>';
+  const known=allKeys.filter(k=>t.tier[k]),rest=allKeys.filter(k=>!t.tier[k]);
+  $('#progressBody').innerHTML='<div class="hero"><strong>'+p+'%</strong><div>'+diff(today,'今天')+
+    (t.start.date!==state.date?diff(all,'从 '+shortDate(t.start.date)+' 到现在'):'')+'</div></div>'+
+    '<p>'+(near?'最近的一步：'+noteLabel(near.k)+' 再快 '+Math.max(.01,near.gap/1000).toFixed(2)+' 秒，就升到「'+tierNames[near.to]+'」。':known.length?'每个音升一档，总进度就涨一点。':'弹对第一个音，这里就开始涨。')+'</p>'+
+    '<div class="pic">'+heatPiano(mode)+'<div class="legend">'+tierNames.slice(1).map((n,i)=>'<span><i style="background:'+tierColors[i+1]+'"></i>'+n+'</span>').join('')+'</div></div>'+
+    dayChart(t)+
+    (known.length?'<h3>每个音和最早比</h3><table><thead><tr><th>音</th><th>档位</th><th>现在</th><th>和最早比</th></tr></thead><tbody>'+known.map(k=>{
+      const now=usualMs(k,mode),first=firstMs(k,mode),gain=now!==null&&first!==null?first-now:null;
+      const change=gain===null?'<td>再练几次</td>':Math.abs(gain)<100?'<td>差不多</td>':gain>0?'<td class="done">快了 '+(gain/1000).toFixed(2)+' 秒</td>':'<td class="due">慢了 '+(-gain/1000).toFixed(2)+' 秒</td>';
+      return '<tr><td>'+chipName(k)+'</td><td><span class="step">'+pips(t.tier[k],5)+tierNames[t.tier[k]]+'</span></td><td>'+(now===null?'—':secondsText(now))+'</td>'+change+'</tr>';
+    }).join('')+'</tbody></table><p class="quiet">「现在」是最近 5 次弹对的中间值，「最早」是留下的头 5 次。偶尔变慢一点不会马上掉档。</p>':'')+
+    (rest.length&&known.length?'<p class="quiet">还没学：'+rest.map(chipName).join('、')+'</p>':'');
 }
 
 // 一轮从第一次实际练习起算。只保存已练时长，不用重新打开网页的时间减去上次开始时间。
@@ -1398,15 +1711,25 @@ function pick(){
 }
 function mark(succeeded,mode,ms,wrongMidi){
   const {key}=state.current,n=state.notes[key];
+  const usual=usualMs(key,mode);
   if(view==='level'){
     lastOne={key,ok:succeeded,hint:wrongMidi==null,ms,limit:limitFor(level,peekBook(level,mode).stars)};
-    if(!succeeded)planRetry(key,wrongMidi);
+    if(!succeeded&&!run)planRetry(key,wrongMidi);
+    if(run?.live)scoreRun(succeeded,ms,mode);
   }
   if(view==='mix')recordRound(key,mode,succeeded?'ok':wrongMidi==null?'hint':'wrong',ms,wrongMidi);
   // 恢复上次的题、看过进度或中断听琴后，该题无论对错都不参加熟练度计算。
   if(clock?.q===state.current&&clock.session===mic&&Number.isFinite(clock[mode])){
+    if(view==='level'&&visit?.mode!==mode)startVisit(mode);
     scoreSkill(key,mode,succeeded,ms);
-    if(view==='level')recordLevel(key,mode,succeeded,ms);
+    if(!succeeded||Number.isFinite(ms)&&ms>=100){
+      if(view==='level'){
+        visitAnswer(key,mode,succeeded,ms);
+        recordLevel(key,mode,succeeded,ms);
+      }
+      const news=trackAnswer(key,mode,succeeded,ms,usual);
+      if(view==='level')Object.assign(lastOne,news);
+    }
   }
   n.tries++;
   if(succeeded){
@@ -1461,7 +1784,8 @@ function display(){
   if(step>=4)$('#symbol').setAttribute('transform','rotate(180 228 '+y+')');
   const show=!!help||changing;
   updateCount();
-  if(view==='level')renderLevel();
+  if(run)renderRun();
+  else if(view==='level')renderLevel();
   $('#hint').hidden=show;
   $('#detail').hidden=!show;
   let title='弹出这个音',detail='';
@@ -1500,7 +1824,9 @@ function next(){
   newDay();
   buildPiano();
   const fresh=!state.current;
-  if(fresh)state.current=pick();
+  // 没学过的音先亮键认一遍，再倒数开局。
+  if(run&&!run.live&&fresh&&level.keys.every(k=>state.notes[k].guided)){changing=false;holdRun();return}
+  if(fresh)state.current=run?.live?{key:run.deck[run.i],help:''}:pick();
   changing=false;
   display();store();
   if(fresh)startClock(state.current);
@@ -1518,6 +1844,7 @@ $('#hint').onclick=()=>{
   if(!roundExpired()){display();store()}
 };
 function answer(m,mode='screen',at=performance.now()){
+  if(run?.waiting&&!mic&&!document.hidden&&!document.querySelector('dialog[open]')){run.needMic=false;run.mode='screen';state.lastInput='screen';holdRun();return}
   if(changing||!state.current||document.hidden||document.querySelector('dialog[open]')||roundExpired())return;
   newDay();
   state.lastInput=mode;
@@ -1539,15 +1866,16 @@ function answer(m,mode='screen',at=performance.now()){
   // 落键就保存。下一题替换整幅谱面，没有跨题的动画或悬浮提示。
   state.current=null;
   if(roundExpired())return;
-  const passed=view==='level'&&settleLevel(mode);
+  const passed=view==='level'&&settleLevel(mode)&&!run;
   store();
+  if(run?.live&&++run.i===run.n){nextTimer=setTimeout(finishRun,450);return}
   nextTimer=passed?setTimeout(openPass,420,mode):setTimeout(next,130);
 }
 
 // 关卡地图、关卡说明和过关提示。
 const starText=n=>'<span class="stars" role="img" aria-label="'+n+' 颗星"><b>'+'★'.repeat(n)+'</b>'+'☆'.repeat(3-n)+'</span>';
 const letter=k=>'CDEFGAB'[keyIndex(k)%7];
-const levelTitle=l=>l.test?(l.id==='all'?'15 键总测':'混合小测'):l.fresh.length===1?'加入'+(l.fresh[0][0]==='G'?'高音':'低音')+' C':(l.n>1?'加入 ':'')+l.fresh.map(letter).join(' ');
+const levelTitle=l=>l.test?(l.id==='all'?'15 键总测':'混合小测'):l.fresh.length===1&&keyIndex(l.fresh[0])%7===0?'加入'+(l.fresh[0][0]==='G'?'高音':'低音')+' C':(l.n>1?'加入 ':'')+l.fresh.map(letter).join(' ');
 const pitchCount=l=>new Set(l.keys.map(keyIndex)).size;
 const chipName=k=>keyIndex(k)===7?(k[0]==='G'?'C4 高':'C4 低'):midiName(midiFor(keyIndex(k)));
 function miniPiano(l,labels=false){
@@ -1589,22 +1917,26 @@ function renderMap(){
   const top=$('#suggest');
   if(hint){
     const old=peekBook(hint.l,mode);
-    const lit=hint.review&&old.review!==state.date?0:hint.l.keys.filter(k=>old.log[k]?.lit).length;
+    const done=hint.review&&old.review!==state.date?0:levelPercent(hint.l,old);
     top.innerHTML='<div><b>'+(hint.review?'先复查':'今天练')+'第 '+hint.l.n+' 关 · '+levelTitle(hint.l)+'</b><span>'+
-      (hint.review?'隔天还能又快又准，就拿到第三颗星。':lit?'已经亮了 '+lit+' / '+hint.l.keys.length+' 盏灯，接着练。':
+      (hint.review?'隔天还能又快又准，就拿到第三颗星。':done?(old.stars?'离第二颗星已经 ':'离过关已经 ')+done+'%，接着练。':
         old.stars?'第一颗星拿到了，再练到 1 秒内。':hint.l.fresh.length?'新音 '+hint.l.fresh.length+' 个'+(hint.l.n>1?'，和学过的音混着练。':'，从这里开始。'):'学过的音混在一起，速度要求更高。')+
-      '</span></div><i>'+(lit?'继续':'开始')+'</i>';
+      '</span></div><i>'+(done?'继续':'开始')+'</i>';
   }else top.innerHTML='<div><b>综合练习</b><span>所有关都稳了，随机混着保持手感。</span></div><i>开始</i>';
   top.onclick=()=>hint?openSheet(hint.l):enter('mix');
+  const t=trackOf(mode),p=percentOf(t),today=p-t.today.p;
+  $('#overall').innerHTML='<div><small>总进度</small><strong>'+p+'%</strong><small class="'+(today>0?'up':'')+'">今天 '+(today>0?'+':'')+today+'%</small></div><div>'+
+    heatPiano(mode)+'<small>颜色越深越熟，点开看每个音</small></div>'+
+    '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
   $('#dayNote').textContent=(state.dayMs>0?minutesToday()?'今天练了 '+minutesToday()+' 分钟'+(state.dayMs>=restMs?'，可以收琴了。':'，10 分钟左右就够。'):'今天刚开始练。':'每天 5 到 10 分钟就够。')+'真琴和屏幕的星星分开记。';
   for(const b of document.querySelectorAll('.modes button'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
   $('#levelMap').innerHTML=parts.map(([name,range],p)=>'<h2>'+name+'<small>'+range+'</small></h2><div class="cards">'+
     levels.filter(l=>l.part===p).map(l=>{
-      const b=peekBook(l,mode),lit=l.keys.filter(k=>b.log[k]?.lit).length;
-      const note=reviewDue(b)?'今天可以复查':!b.stars&&lit?'亮了 '+lit+' / '+l.keys.length+' 盏灯':
+      const best=recordsOf(l,mode,runLength())?.best,b=peekBook(l,mode),due=reviewDue(b)&&b.review!==state.date,p=due?0:levelPercent(l,b);
+      const note=due?'今天可以复查':b.stars===3?'三颗星拿满了':b.stars===2?(b.review===state.date?'第三颗星 '+p+'%':'明天复查拿第三颗星'):b.stars?'第二颗星 '+p+'%':p?'过关进度 '+p+'%':
         l.n===1?'最先认识的 3 个键':l.test?pitchCount(l)+' 个键，1.5 秒内':'连同旧音共 '+pitchCount(l)+' 个键';
       return '<button type="button" class="card'+(hint?.l===l?' now':'')+'" data-level="'+l.n+'"><span class="row"><span>第 '+l.n+' 关</span>'+
-        starText(b.stars)+'</span><strong>'+levelTitle(l)+'</strong>'+miniPiano(l)+'<p>'+note+'</p></button>';
+        starText(b.stars)+'</span><strong>'+levelTitle(l)+'</strong>'+miniPiano(l)+(best?'<p class="best"><span>最高 '+points(best.score)+'</span><b>'+gradeOf(best.score,runLength())+'</b></p>':'')+'<p>'+note+'</p>'+bar(p)+'</button>';
     }).join('')+'</div>').join('');
   const met=new Set(allKeys.filter(k=>state.notes[k].guided).map(keyIndex)).size;
   $('#mixNote').textContent=(met?'把学过的 '+met+' 个键':'把学过的键')+'随机混在一起，按 5 分钟、10 分钟或题数练一轮，练完和上一轮对比。';
@@ -1617,29 +1949,43 @@ for(const b of document.querySelectorAll('.modes button'))b.onclick=()=>{state.l
 let sheetLevel=null;
 function openSheet(l){
   sheetLevel=l;
-  const stars=peekBook(l,practiceMode()).stars,high=l.fresh.filter(k=>k[0]==='G'),low=l.fresh.filter(k=>k[0]==='F');
+  const high=l.fresh.filter(k=>k[0]==='G'),low=l.fresh.filter(k=>k[0]==='F');
   $('#sheetTitle').textContent='第 '+l.n+' 关 · '+levelTitle(l);
   $('#sheetBody').innerHTML='<div class="pic">'+miniPiano(l,true)+'</div>'+
     (l.fresh.length?'<div class="staffs">'+(high.length?miniStaff(high,true):'')+(low.length?miniStaff(low,false):'')+'</div>':'')+
-    '<dl><dt>怎样算过关</dt><dd>每个音一盏灯，全部变成深绿色就过关。练习时会显示最少还要弹几题。<br>'+
+    '<div id="sheetBest" class="top"></div>'+
+    '<dl><dt>怎么认</dt><dd>'+l.tip+'</dd><dt>手放哪里</dt><dd>'+l.hand+'</dd>'+
+    '<dt>冲分</dt><dd>弹得越快，每个音分越高。连对 10 个分数 ×2，再连 10 个 ×3，最高 ×5。弹错不扣分，但连击要从头攒。</dd>'+
+    '<dt>星星</dt><dd>冲分和慢慢练都算。每个音弹得又准又快就点亮一格，全部点亮得一颗星。<br>'+
     starText(1)+' '+(l.test?'每个音连续 4 次弹对':(l.n>1?'新音':'每个音')+'最近 8 次最多错 1 次'+(l.n>1?'，旧音连续 3 次弹对':''))+'，通常 '+passMs(l)/1000+' 秒内<br>'+
-    starText(2)+' 同样准，通常 1 秒内<br>'+starText(3)+' 隔天再来，仍然 1 秒内</dd><dt>怎么认</dt><dd>'+l.tip+'</dd><dt>手放哪里</dt><dd>'+l.hand+'</dd></dl>';
-  $('#goPiano').textContent=(stars?'再练，':'')+'用真琴练';
+    starText(2)+' 同样准，通常 1 秒内<br>'+starText(3)+' 隔天再来，仍然 1 秒内</dd></dl>';
+  renderPicks();
   const dialog=$('#sheet');
   if(!dialog.open)dialog.showModal();
   dialog.scrollTop=0;
 }
-function begin(mode){
+function renderPicks(){
+  const mode=practiceMode(),n=runLength(),best=recordsOf(sheetLevel,mode,n)?.best;
+  for(const b of document.querySelectorAll('[data-input]'))b.setAttribute('aria-pressed',String(b.dataset.input===mode));
+  for(const b of document.querySelectorAll('[data-length]'))b.setAttribute('aria-pressed',String(+b.dataset.length===n));
+  $('#sheetBest').innerHTML=best?'<span>'+n+' 音最高分</span><b>'+points(best.score)+' · '+gradeOf(best.score,n)+' 级</b>':'<span>'+n+' 音还没有纪录</span><span>满分 '+points(fullScore(n))+'</span>';
+}
+for(const b of document.querySelectorAll('[data-input]'))b.onclick=()=>{
+  if(b.dataset.input==='screen'&&mic)stopMic();
+  state.lastInput=b.dataset.input;store();renderPicks();
+};
+for(const b of document.querySelectorAll('[data-length]'))b.onclick=()=>{state.runLength=+b.dataset.length;store();renderPicks()};
+function begin(mode,scoring){
   $('#sheet').close();
   if(mode==='screen'&&mic)stopMic();
   state.lastInput=mode;
-  enter(sheetLevel);
+  enter(sheetLevel,scoring);
   if(mode==='piano'&&!mic)startMic();
 }
-$('#goPiano').onclick=()=>begin('piano');
-$('#goScreen').onclick=()=>begin('screen');
+$('#goRun').onclick=()=>begin(practiceMode(),true);
+$('#goPractice').onclick=()=>begin(practiceMode(),false);
 $('#closeSheet').onclick=()=>$('#sheet').close();
-$('#sheet').onclose=()=>{if(view==='level'&&!state.current&&!changing)openMap()};
+$('#sheet').onclose=()=>{if(view==='level'&&!state.current&&!changing&&!run)openMap()};
 // 换关、回地图时放下手上的题。看过答案的题记入最近出过的音，免得马上又出。
 function dropQuestion(){
   clearTimeout(nextTimer);
@@ -1654,25 +2000,35 @@ function showView(name){
   $('#map').hidden=$('#brand').hidden=name!=='map';
   $('#practice').hidden=$('#back').hidden=name==='map';
   $('#mixTop').hidden=name!=='mix';
-  $('#levelTop').hidden=name!=='level';
+  $('#levelTop').hidden=name!=='level'||!!run;
+  $('#runTop').hidden=name!=='level'||!run;
 }
 function openMap(){
-  dropQuestion();
+  dropQuestion();run=null;
   if(mic)stopMic();
   newDay();level=null;
   showView('map');store();renderMap();scrollTo(0,0);
 }
-function enter(target){
+function enter(target,scoring=false){
   dropQuestion();newDay();
   level=target==='mix'?null:target;
+  run=level&&scoring?newRun(practiceMode(),runLength()):null;
   showView(level?'level':'mix');
   scrollTo(0,0);
   retries=[];lastOne=null;
-  if(level)openBook(level,practiceMode());
+  visit=null;
+  if(level){openBook(level,practiceMode());startVisit(practiceMode())}
   else{renderFocus();renderRound()}
   next();
 }
-$('#back').onclick=openMap;
+$('#back').onclick=()=>{
+  if($('#pass').open)return;
+  // 练了一会儿才小结，随手点开看看就不打扰。
+  if(view==='level'&&!run&&visit?.n>=8)openRecap();
+  openMap();
+};
+$('#recapDone').onclick=()=>$('#recap').close();
+$('#overall').onclick=showSummary;
 $('#mixCard').onclick=()=>enter('mix');
 function renderLevel(){
   const mode=practiceMode(),b=peekBook(level,mode),limit=limitFor(level,b.stars);
@@ -1681,16 +2037,20 @@ function renderLevel(){
   const goal=b.stars===3?'三颗星已拿满，随便练':b.stars===2&&b.review!==state.date?'明天再来拿第三颗星':
     '冲第 '+(b.stars+1)+' 颗星 · 每个音 '+limit/1000+' 秒内';
   $('#levelLine').innerHTML='<b>第 '+level.n+' 关 · '+levelTitle(level)+'</b><span>'+goal+'</span>';
+  const percent=levelPercent(level,b),from=visit?.mode===mode&&visit.stars===b.stars?visit.level:0;
+  // 只改宽度，进度条才能平滑地往前走。
+  $('#levelBar u').style.width=percent+'%';
+  $('#levelBar s').style.width=Math.min(from,percent)+'%';
+  $('#levelBar b').textContent=percent+'%';
   $('#lastOne').innerHTML=lastText();
   const count=(state.dayMs||0)>=restMs?'练满 '+minutesToday()+' 分钟，可以歇了':'亮灯 '+lit+' / '+level.keys.length;
   $('#left').innerHTML=b.stars===3||b.stars===2&&b.review!==state.date?count:
     count+' · 最少再弹 <b>'+steps+'</b> 题';
   $('#chips').classList.toggle('many',level.keys.length>8);
   $('#chips').innerHTML=level.keys.map(k=>{
-    const r=b.log[k],q=quota(level,k);
-    const good=r?r.s.slice(-q).filter(ms=>ms!==null&&ms<=limit).length:0;
-    return '<div class="chip'+(r?.lit?' lit':level.fresh.includes(k)?' fresh':'')+'">'+chipName(k)+
-      '<em><u style="width:'+(r?.lit?100:Math.min(95,100*good/q))+'%"></u></em></div>';
+    const r=b.log[k],just=changing&&lastOne?.ok&&lastOne.key===k;
+    return '<div class="chip'+(r?.lit?' lit':level.fresh.includes(k)?' fresh':'')+(just?' just':'')+'">'+chipName(k)+
+      pips(goodSteps(level,b,k),quota(level,k))+'</div>';
   }).join('');
 }
 function nextLevel(mode){
@@ -1701,11 +2061,12 @@ function nextLevel(mode){
 let lastOne=null;
 function lastText(){
   if(!lastOne)return '';
-  const {key,ok,hint,ms,limit}=lastOne,name=chipName(key);
+  const {key,ok,hint,ms,limit,up,best,faster}=lastOne,name=chipName(key);
+  const news=up?'<span class="news">升到「'+tierNames[up]+'」</span>':best?'<span class="news">个人最快</span>':faster?' · 比平时快 '+(faster/1000).toFixed(2):'';
   if(!ok)return '<span class="slow">'+name+(hint?' 看了提示':' 没弹对')+'，等下再来</span>';
   if(!Number.isFinite(ms))return name+' 弹对了，这题没计时';
-  return ms<=limit?'<span class="good">'+name+' '+secondsText(ms)+'，够快</span>':
-    '<span class="slow">'+name+' '+secondsText(ms)+'，对了，再快点</span>';
+  return ms<=limit?'<span class="good">'+name+' '+secondsText(ms)+'，够快'+(up||best?'':news)+'</span>'+(up||best?news:''):
+    '<span class="slow">'+name+' '+secondsText(ms)+'，对了，再快点</span>'+(up||best?news:faster?'<span>'+news+'</span>':'');
 }
 let passNext=null;
 function openPass(mode){
@@ -1715,10 +2076,10 @@ function openPass(mode){
   $('#passStars').outerHTML=starText(b.stars).replace('<span','<div id="passStars"').replace(/<\/span>$/,'</div>');
   $('#passTitle').textContent=b.stars===3?'第 '+level.n+' 关，真正记住了':b.stars===2?'第 '+level.n+' 关，又快又准':'第 '+level.n+' 关过关';
   const times=level.keys.map(k=>({k,ms:middleOf(b.log[k]?.s||[])})).filter(a=>Number.isFinite(a.ms)).sort((x,y)=>y.ms-x.ms);
-  $('#slowest').innerHTML=times.slice(0,4).map(({k,ms})=>'<div><b>'+chipName(k)+'</b><i><u style="width:'+Math.min(100,ms/20)+'%"></u></i><span>'+secondsText(ms)+'</span></div>').join('');
+  $('#passGains').innerHTML=visit?changesHtml():'';
   $('#passText').textContent=
     (b.stars===1?'可以往下走，也可以留下来练到 1 秒内。':b.stars===2?'明天再来弹一遍，还能这么快就拿第三颗星。':'这些音隔了一天还在手上。')+
-    (state.dayMs>=restMs?'今天已经练了 '+minutesToday()+' 分钟，在这里收琴正好。':'')+(times.length>4?'下面是最慢的几个音。':'');
+    (state.dayMs>=restMs?'今天已经练了 '+minutesToday()+' 分钟，在这里收琴正好。':'')+(times.length?'现在最慢的是 '+chipName(times[0].k)+'，'+secondsText(times[0].ms)+'。':'');
   passNext=nextLevel(mode);
   if(passNext===level)passNext=null;
   $('#passGo').textContent=passNext?'第 '+passNext.n+' 关 · '+levelTitle(passNext):'综合练习';
@@ -1730,9 +2091,180 @@ $('#passGo').onclick=()=>{
   if(passNext)openSheet(passNext);
   else enter('mix');
 };
-$('#passStay').onclick=()=>{$('#pass').close();next()};
+const stay=()=>{$('#pass').close();startVisit(practiceMode());next()};
+$('#passStay').onclick=stay;
 $('#passMap').onclick=()=>{$('#pass').close();openMap()};
-$('#pass').oncancel=e=>{e.preventDefault();$('#pass').close();next()};
+$('#pass').oncancel=e=>{e.preventDefault();stay()};
+
+// 冲分。一局题数固定，弹对得分，越快越高，连对越多倍数越大。弹错不扣分，连击从头攒。
+const runLengths=[50,300],comboStep=10,maxFactor=5;
+const speedPoints=ms=>Number.isFinite(ms)?Math.round(Math.max(30,Math.min(100,100-70*(ms-700)/1800))):30;
+const factorOf=combo=>Math.min(maxFactor,1+Math.floor(Math.max(0,combo-1)/comboStep));
+const fullScore=n=>{let s=0;for(let i=1;i<=n;i++)s+=100*factorOf(i);return s};
+const gradeOf=(score,n)=>{const p=score/fullScore(n);return p>=.8?'S':p>=.6?'A':p>=.4?'B':'C'};
+const judge=ms=>!Number.isFinite(ms)?'弹对':ms<=1000?'完美':ms<=1500?'很快':ms<=2000?'不错':'弹对';
+const points=n=>Math.round(n).toLocaleString('en-US');
+const runLength=()=>runLengths.includes(state.runLength)?state.runLength:runLengths[0];
+let run=null;
+const recordsOf=(l,mode,n)=>state.game?.[mode]?.[l.id+':'+n];
+function deal(keys,fresh,n,before=-1){
+  // 每局各音的题数固定，新音是旧音的两倍，分数才能前后比较。同一个键不连着出。
+  const weight=k=>fresh.includes(k)&&fresh.length<keys.length?2:1,all=keys.reduce((s,k)=>s+weight(k),0);
+  const left=new Map(keys.map(k=>[k,Math.floor(n*weight(k)/all)]));
+  const order=[...keys].sort((a,b)=>weight(b)-weight(a));
+  for(let i=0,rest=n-[...left.values()].reduce((a,b)=>a+b,0);i<rest;i++)left.set(order[i%order.length],left.get(order[i%order.length])+1);
+  return arrange(left,before);
+}
+function arrange(left,before){
+  const deck=[];
+  let total=[...left.values()].reduce((a,b)=>a+b,0),previous=before;
+  while(total>0){
+    const byPitch=new Map();
+    for(const [k,c] of left)if(c)byPitch.set(keyIndex(k),(byPitch.get(keyIndex(k))||0)+c);
+    let pool=[...left].filter(([k,c])=>c&&keyIndex(k)!==previous);
+    // 剩得过多的键要先出，否则最后只能连着弹它。
+    const crowded=pool.filter(([k])=>byPitch.get(keyIndex(k))*2>total);
+    if(crowded.length)pool=crowded;
+    if(!pool.length)pool=[...left].filter(([,c])=>c);
+    let ticket=Math.random()*pool.reduce((s,[,c])=>s+c,0);
+    const [k]=pool.find(([,c])=>(ticket-=c)<0)||pool[0];
+    deck.push(k);left.set(k,left.get(k)-1);total--;previous=keyIndex(k);
+  }
+  return deck;
+}
+function newRun(mode,n){
+  return {mode,n,deck:deal(level.keys,level.fresh,n),i:0,score:0,combo:0,top:0,hits:0,times:[],breaks:0,trace:[],
+    marks:[],live:false,needMic:mode==='piano',stars:peekBook(level,mode).stars};
+}
+// 已经露过面的题不能再计时。重新连上麦克风时，把剩下的题重新洗一遍。
+function reshuffle(){
+  const left=new Map();
+  for(const k of run.deck.slice(run.i))left.set(k,(left.get(k)||0)+1);
+  const seen=run.deck[run.i],before=run.i?keyIndex(run.deck[run.i-1]):-1;
+  for(let t=0;t<20;t++){
+    const deck=arrange(new Map(left),before);
+    run.deck=[...run.deck.slice(0,run.i),...deck];
+    if(deck[0]!==seen)break;
+  }
+}
+function scoreRun(ok,ms,mode){
+  if(mode!==run.mode)run.mixed=true;
+  if(ok){
+    run.combo++;run.hits++;run.top=Math.max(run.top,run.combo);
+    if(Number.isFinite(ms))run.times.push(ms);
+    const base=speedPoints(ms),factor=factorOf(run.combo),gain=base*factor;
+    run.score+=gain;run.marks.push(base);
+    run.last={ok,ms,gain,factor,raised:run.combo>1&&factor>factorOf(run.combo-1)};
+  }else{
+    run.last={ok,lost:run.combo};
+    if(run.combo>1)run.breaks++;
+    run.combo=0;run.marks.push(null);
+  }
+  // 纪录按 50 个点存，下次能随时看到比那一局领先还是落后。
+  if(run.marks.length%(run.n/50)===0)run.trace.push(run.score);
+}
+function paceText(){
+  const best=recordsOf(level,run.mode,run.n)?.best;
+  if(!best)return '第一局，先留个纪录';
+  const at=Math.floor(run.marks.length/(run.n/50));
+  if(!at||!best.trace?.[at-1])return '纪录 '+points(best.score);
+  if(run.score>best.score)return '<b>已经破纪录了</b>';
+  const gap=run.trace[at-1]-best.trace[at-1];
+  return '纪录 '+points(best.score)+' · '+(gap>0?'<b>领先 '+points(gap)+'</b>':gap<0?'落后 '+points(-gap):'打平');
+}
+function renderRun(){
+  const factor=factorOf(run.combo),step=run.combo?(run.combo-1)%comboStep+1:0,last=run.last;
+  $('#runTitle').innerHTML='<b>第 '+level.n+' 关 · '+levelTitle(level)+'</b><span>'+run.marks.length+' / '+run.n+'</span>';
+  $('#runBar u').style.width=100*run.marks.length/run.n+'%';
+  $('#runScore').textContent=points(run.score);
+  $('#runPace').innerHTML=paceText();
+  $('#runCombo').innerHTML='<strong>'+(run.combo>1?'连击 '+run.combo:'连击')+'</strong><em class="f'+factor+'">×'+factor+'</em>'+
+    pips(factor===maxFactor?comboStep:step===comboStep?comboStep:step,comboStep);
+  $('#runLast').innerHTML=!last?'连对 10 个 ×2，最高 ×5':last.ok?'<b>'+judge(last.ms)+'</b> '+(Number.isFinite(last.ms)?secondsText(last.ms)+' ':'')+
+    '<strong>+'+points(last.gain)+'</strong>'+(last.raised?'<span class="news">升到 ×'+last.factor+'</span>':''):
+    '<span class="slow">'+(last.lost>4?last.lost+' 连击断了，分数还在，重新攒':'没弹对，连击从头攒')+'</span>';
+}
+function countdown(left=3){
+  // 先数三下，第一题才公平。
+  run.waiting=false;changing=true;
+  $('#symbol')?.remove();
+  $('#prompt').textContent=left?String(left):'开始';
+  nextTimer=setTimeout(()=>{
+    if(!run)return;
+    if(left>1)countdown(left-1);
+    else{run.live=true;changing=false;state.current=null;next()}
+  },600);
+}
+function holdRun(){
+  // 真琴模式要等麦克风连上再开局。
+  run.waiting=true;state.current=null;
+  $('#score').innerHTML=staffLines(442,150,23);
+  $('#hint').hidden=true;$('#detail').hidden=false;
+  for(const b of buttons.values())b.classList.remove('target','good','wrong');
+  renderRun();
+  if(run.needMic&&!mic?.ready){
+    $('#prompt').textContent='准备';
+    $('#detail').textContent=mic?'连上麦克风就开始。':'点「开始听琴」开局，或点任意琴键用屏幕弹。';
+  }else{$('#detail').textContent='';countdown()}
+}
+function finishRun(){
+  const r=run,l=level;
+  invalidateClock();
+  // 麦克风先留着，马上再来一局不用重连。放着不弹会自动停。
+  const slot=((state.game??={})[r.mode]??={})[l.id+':'+r.n]??={runs:[]},before=slot.best,previous=slot.runs.at(-1);
+  const average=middleOf(r.times),accuracy=Math.round(100*r.hits/r.n);
+  const known=r.marks.filter(x=>x!==null),typical=known.length?known.reduce((a,b)=>a+b,0)/known.length:0;
+  // 同样的速度，如果一次没断能拿多少。差额是断连的代价，剩下的是速度的空间。
+  const clean=Math.round(r.marks.reduce((s,p,i)=>s+(p??typical)*factorOf(i+1),0));
+  const byCombo=Math.max(0,clean-r.score),bySpeed=fullScore(r.n)-clean,grade=gradeOf(r.score,r.n);
+  const fresh=!r.mixed&&(!before||r.score>before.score);
+  if(!r.mixed){
+    slot.runs=[...slot.runs,{d:state.date,s:r.score}].slice(-10);
+    if(fresh)slot.best={score:r.score,trace:r.trace,d:state.date};
+  }
+  store();
+  const t=trackOf(r.mode),ups=l.keys.filter(k=>(t.tier[k]||0)>(visit.tier[k]||0)),stars=peekBook(l,r.mode).stars;
+  $('#overGrade').textContent=grade;$('#overGrade').className='grade g'+grade;
+  $('#overTitle').textContent=r.mixed?'这局弹完了':fresh&&before?'新纪录':r.breaks||r.hits<r.n?'这局弹完了':'全连';
+  $('#overScore').textContent=points(r.score);
+  const change=previous?r.score-previous.s:0;
+  $('#overCompare').innerHTML=r.mixed?'中途混用了真琴和屏幕，这局不记纪录。':!before?'这关的第一个纪录，下一局超过它。':
+    fresh?'比原来的纪录 '+points(before.score)+' <b>多 '+points(r.score-before.score)+'</b>':
+    '离纪录 '+points(before.score)+' 还差 '+points(before.score-r.score)+(change>0?'，<b>比上一局多 '+points(change)+'</b>':change<0?'，比上一局少 '+points(-change):'');
+  $('#overStats').innerHTML=[[accuracy+'%','一次弹对'],[r.top,'最长连击'],[Number.isFinite(average)?(average/1000).toFixed(2)+' 秒':'—','通常用时']]
+    .map(([a,b])=>'<div><b>'+a+'</b><span>'+b+'</span></div>').join('');
+  const goal=[['B',.4],['A',.6],['S',.8]].find(([,p])=>r.score<p*fullScore(r.n));
+  const notes=[r.hits===r.n?'一个都没错。速度再快些，还能多拿 '+points(bySpeed)+' 分。':
+    byCombo>bySpeed?'断连少拿了 '+points(byCombo)+' 分，比速度的影响大。下一局先求稳。':
+      '速度还能多拿 '+points(bySpeed)+' 分，比断连的影响大。下一局可以大胆快一点。'];
+  if(goal)notes.push('再多 '+points(Math.ceil(goal[1]*fullScore(r.n)-r.score))+' 分就是 '+goal[0]+' 级。');
+  if(stars>r.stars)notes.push('这局还点亮了第 '+stars+' 颗星。');
+  if(ups.length)notes.push('升档的音：'+ups.slice(0,4).map(k=>chipName(k)+' 到「'+tierNames[t.tier[k]]+'」').join('，')+'。');
+  if(state.dayMs>=restMs)notes.push('今天练了 '+minutesToday()+' 分钟，可以收琴了。');
+  $('#overNotes').innerHTML=notes.join('<br>');
+  $('#overRuns').innerHTML=scoreChart(slot);
+  const after=levels[l.n];
+  // 过了关或拿到 B，就值得往下走。
+  $('#overNext').hidden=!after||!(stars||grade!=='C');
+  if(after)$('#overNext').textContent='第 '+after.n+' 关 · '+levelTitle(after);
+  $('#over').showModal();$('#over').scrollTop=0;
+}
+function scoreChart(slot){
+  const runs=slot.runs;
+  if(runs.length<2)return '';
+  const top=Math.max(...runs.map(a=>a.s),1),best=runs.findIndex(a=>a.s===top);
+  return '<h3>最近 '+runs.length+' 局</h3><div class="days" role="img" aria-label="'+runs.map(a=>shortDate(a.d)+' '+points(a.s)).join('，')+'">'+
+    runs.map((a,i)=>'<div title="'+shortDate(a.d)+' · '+points(a.s)+' 分"><b>'+(i===best||i===runs.length-1?points(a.s):'')+'</b><u style="height:'+Math.max(2,64*a.s/top)+'px"></u><span>'+
+      (i===runs.length-1?'这局':'')+'</span></div>').join('')+'</div>';
+}
+function replay(){
+  $('#over').close();
+  sheetLevel=level;begin(run.mode,true);
+}
+$('#overAgain').onclick=replay;
+$('#overNext').onclick=()=>{const after=levels[level.n];$('#over').close();openMap();openSheet(after)};
+$('#overMap').onclick=()=>{$('#over').close();openMap()};
+$('#over').oncancel=e=>{e.preventDefault();$('#overMap').click()};
 
 let audio,quietUntil=0;
 function ensureAudio(){
@@ -1782,6 +2314,7 @@ function stopMic(text=idleText,error=false){
     s.stream?.getTracks().forEach(t=>t.stop());
   }
   status(text,error);
+  if(run?.waiting)holdRun();
 }
 function idleLimit(s){
   clearTimeout(s.idle);
@@ -1794,7 +2327,11 @@ function feed(s,{pcm,end}){
     s.ready=true;s.from=Math.max(end+.08,quietUntil);
     state.lastInput='piano';updateCount();
     status('请在钢琴上弹一个音，弹完松手。');idleLimit(s);
-    if(view==='level'&&state.current&&!state.current.help&&!changing&&!document.querySelector('dialog[open]')){state.current=null;next()}
+    if(run?.waiting)holdRun();
+    else if(view==='level'&&state.current&&!state.current.help&&!changing&&!document.querySelector('dialog[open]')){
+      if(run?.live)reshuffle();
+      state.current=null;next();
+    }
   }
   const event=s.detector.push(pcm,end);
   if(!event||event.time<s.from||changing)return;
@@ -1824,6 +2361,7 @@ async function startMic(){
     status('请用 Safari 打开网页版听琴，也可以直接点琴键。',true);return;
   }
   const s=mic={ready:false};
+  if(run&&!run.live){run.needMic=true;run.mode='piano';if(run.waiting)holdRun()}
   status('请允许使用麦克风。');
   try{
     const ctx=s.context=ensureAudio();
@@ -1873,7 +2411,7 @@ if(state.round&&!state.round.plan){
   state.round.plan=currentPlan();
   state.round.resumedLegacy=true;
 }
-newDay();seedLevels();
+newDay();seedLevels();fillNewLevels();
 status(idleText);renderFocus();renderRound();
 if(state.showReport&&state.lastRound){showView('mix');openReport()}
 else{showView('map');store();renderMap()}
